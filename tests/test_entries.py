@@ -4,6 +4,8 @@ Each test uses a tiny hand-built example where the right answer is known in adva
 Run from the project root:
     .venv\\Scripts\\python -m pytest
 """
+import math
+
 import pandas as pd
 import pytest
 
@@ -122,3 +124,20 @@ def test_the_three_factors_multiply_back_to_the_shots_per_match():
     per_match, share, per_entry = entries.factors(possessions=30, entries=10, shots=6, team_matches=2)
     assert (per_match, share, per_entry) == pytest.approx((15, 1 / 3, 0.6))
     assert per_match * share * per_entry == pytest.approx(6 / 2)
+
+
+def test_the_gap_is_split_in_the_shares_of_the_logarithms_of_the_three_ratios():
+    league = (100, 0.4, 0.25)  # 100 possessions x 0.4 x 0.25 = 10 shots per match
+    # Only the share of entries differs (7.5 shots), so the whole gap is the entry part.
+    assert entries.split_gap((100, 0.3, 0.25), league) == pytest.approx((0, -2.5, 0))
+    # All three differ. The ratios are 0.8, 1.25 and 0.8, so their logarithms are -a, +a and -a, and the ratio of
+    # shots, 8 / 10 = 0.8, has the logarithm -a too. Each part is its logarithm / -a x the gap of -2 shots.
+    assert entries.split_gap((80, 0.5, 0.2), league) == pytest.approx((-2, 2, -2))
+    # The same shots per match as the league (100 x 0.32 x 0.3125 = 10): no gap, but two parts of the same size
+    # with opposite signs. Here the rule takes its limit: the league's shots per match x the logarithm of each ratio.
+    assert entries.split_gap((100, 0.32, 0.3125), league) == pytest.approx((0, 10 * math.log(0.8), 10 * math.log(1.25)))
+    # A factor of zero has no logarithm, and dividing by zero counts can give "not a number" or infinity:
+    # stop instead of returning a part that is not a number.
+    for bad in (0.0, math.nan, math.inf):
+        with pytest.raises(ValueError):
+            entries.split_gap((100, bad, 0.25), league)

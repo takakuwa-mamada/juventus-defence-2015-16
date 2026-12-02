@@ -128,3 +128,20 @@ def factors(possessions, entries, shots, team_matches):
     """The three steps of section 6d: possessions per team-match, the share of them that were entries, and the
     shots per entry. Their product is the shots per team-match. Works on single numbers and on numpy arrays."""
     return possessions / team_matches, entries / possessions, shots / entries
+
+
+def split_gap(team: tuple, league: tuple) -> tuple[float, float, float]:
+    """The possession part, the entry part and the shots-per-entry part of the gap in shots per match (section 6d).
+
+    team and league are the three factors of factors(). Each part is the logarithm of its ratio (team / league)
+    divided by the logarithm of the ratio of shots per match, times the gap. The logarithms of the three ratios
+    add up to the logarithm of the ratio of shots, so the parts add up to the gap exactly, in any order.
+    """
+    if not all(math.isfinite(factor) and factor > 0 for factor in (*team, *league)):
+        raise ValueError("Every factor must be a number above zero, or it has no logarithm")
+    shots_team, shots_league = math.prod(team), math.prod(league)
+    gap = shots_team - shots_league
+    # The gap divided by the logarithm of the ratio of shots. log1p(gap / league) is that logarithm, and it stays
+    # exact when the two are almost the same. With no gap at all, the rule's limit is the league's shots per match.
+    weight = gap / math.log1p(gap / shots_league) if gap != 0 else shots_league
+    return tuple(weight * math.log(t / l) for t, l in zip(team, league))

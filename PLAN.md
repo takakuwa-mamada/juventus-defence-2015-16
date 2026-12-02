@@ -1,6 +1,6 @@
 # Plan: Why did Juventus concede so few goals? (Serie A 2015/16)
 
-**Status:** approved on 2026-11-18 (D9) · **Last updated:** 2026-12-02
+**Status:** approved on 2026-11-18 (D9) · **Last updated:** 2026-12-03
 Decisions and their reasons are logged in [DECISIONS.md](DECISIONS.md).
 
 ## 1. Goal
@@ -186,7 +186,7 @@ Time budget: about 10 hours per week. Extra time is used to finish **earlier**, 
 | M6 | Polish and talk track | 1-minute (Japanese and English) and 5-minute explanations; likely questions and answers; a link from the project to each kind of job I apply for; 3 practice interviews; a 10-second test of chart 1 with real readers (D26). The talk track itself is kept private | 2026-12-13 (was 2027-01-31, D26) | moved out of this plan (2026-11-25, D34): I prepare and practise on my own |
 | M7 | Why were the chances weak? (one level deeper) | rules fixed first (section 6b, D30); the split into "where" and "how" and the defenders in the way, for all 20 teams, with the check; at least one chart; README and one-page summaries updated | 2026-11-29 (D29) | done (2026-11-23): rules fixed first (D30); results (`results/where_how_tests.csv`, D31); chart 4 (D32); a new section of the README and both summaries updated, each still one page (D33) |
 | M8 | What is the how part made of? (two levels deeper) | rules fixed first (section 6c, D36); the how part split into headers, pressure, the last pass and the rest, for all 20 teams, with the check; at least one chart; README updated, and the one-page summaries only if they still fit (decided after the results) | 2026-12-20 (D35) | done (2026-11-27): rules fixed first (D36); results (`results/how_kinds_tests.csv`, D37); chart 5 (D38); a new section of the README, and one rewritten sentence in both summaries, each still one page (D39) |
-| M9 | Why so few shots? | rules fixed first (section 6d, D42); the gap in shots conceded split into the possession part, the entry part and the shots-per-entry part, for all 20 teams, with the check; at least one chart; README updated, and the one-page summaries only if they still fit (decided after the results) | 2026-12-20 (D41) | in progress: rules fixed first (D42) |
+| M9 | Why so few shots? | rules fixed first (section 6d, D42); the gap in shots conceded split into the possession part, the entry part and the shots-per-entry part, for all 20 teams, with the check; at least one chart; README updated, and the one-page summaries only if they still fit (decided after the results) | 2026-12-20 (D41) | in progress: rules fixed first (D42); results (`results/entries_tests.csv`, D43) |
 | — | February 2027 | no new work (freeze) | — | — |
 
 ## 8. Risks and limitations

@@ -77,3 +77,6 @@ MOST_OF_THE_HOW_PART = 2 / 3
 # The fourth question (PLAN.md section 6d, D42) uses the same random seed, number of random sets and 5% line.
 # The final third starts at x = 80: StatsBomb's pitch is 120 yards long, and every team attacks towards x = 120.
 FINAL_THIRD_X = 80
+# My expectation (D42): Juventus stopped the attacks "mostly" before the final third, which means that the entry
+# part is two thirds or more of the entry part + the shots-per-entry part.
+MOSTLY_BEFORE_THE_FINAL_THIRD = 2 / 3

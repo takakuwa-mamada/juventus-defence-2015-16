@@ -616,3 +616,19 @@ Choices made by the AI assistant, listed here for my review:
 - "The league" means all 760 team-matches together, Juventus's too, as in sections 6b and 6c.
 - The chart, and whether the one-page summaries show the result, are decided after the results, as in D32, D33 and D39.
 - The limits that this question adds are in PLAN.md section 8, including the two more tests: up to 40% for the eight parts of sections 6b, 6c and 6d together.
+
+## D43 · 2026-12-03 · Details of the fourth question, decided while writing the code (M9)
+
+The rules of PLAN.md section 6d were published before any of their numbers was calculated for any team (D42). While writing the code, the AI assistant made the following choices, which the rules did not fix. All of them were made before the first results for the teams were calculated, and they are listed here for my review.
+- The first place of a possession is the place of its first event, in the order of the file, that shows that the team with the ball had it. This place decides whether the possession started outside the final third (the check).
+- The code stops if any team's opponent possessions or non-penalty shots conceded differ from step 3 (`results/team_metrics.csv`), which counted them in another way. They are the same for all 20 teams. It also stops if a possession belongs to a team that did not play in the match, or if a possession or a shot is not counted in any team-match.
+- If a team had the same shots per match as the league, the logarithm of the ratio of shots would be zero. Then each part is the league's shots per match × the logarithm of its ratio: the limit of the rule as the two come together. The code stops if a factor is zero or not a number. Neither happens in the data.
+- The code stops if the three parts of a team do not add up to its gap (beyond rounding).
+- Ranks: 1st is the lowest value, the one that helps the defence most, for the possessions per match, the share of entries and the shots per entry. The parts get no rank: a part also depends on the size of the team's whole gap, so its rank could differ from the rank of its factor.
+- The random sets are made with the function of section 6b, with the same seed and the same order of the 760 team-matches as in sections 6b and 6c, so their random orders are the same as there. The code checks that the four lists of sets (for the share of entries and for the shots per entry, with all the possessions and in the check) follow the same random orders and differ only in their lengths.
+- A random set's share of entries and shots per entry are calculated like a team's: all its counts added, then divided.
+- My expectation is judged with all the possessions only, not in the check. The rule of D42 is made for an entry part + shots-per-entry part below zero, which the published table showed before the rules were fixed, so the code stops if it is not below zero.
+- Shown, not judged: the league's numbers (`results/entries_league.csv`); every team's three factors, gap and parts, with all the possessions and in the check (`results/entries_teams.csv`); and the share of each part in Juventus's gap (`results/entries_tests.csv`).
+- The code is in `src/entries.py` (tested in `tests/test_entries.py`) and `src/03d_entries.py`, which `run_all.py` runs after step 3c. Step 3d reads the raw files itself, so `src/sbdata.py` and the outputs of the other steps do not change.
+
+**A check outside the repository.** The AI assistant also counted the numbers again in another way: every event of the season put into one table, with the rules of section 6d applied column by column; the parts with another formula (the gap × the logarithm of each ratio ÷ the sum of the three logarithms); the ranks by counting the teams with a lower value; and the random sets drawn once from the seed and cut where the running count reaches Juventus's count. All of them matched the tables, for every team and for both ways of counting.
