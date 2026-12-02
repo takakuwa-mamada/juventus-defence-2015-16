@@ -1,6 +1,6 @@
 # Plan: Why did Juventus concede so few goals? (Serie A 2015/16)
 
-**Status:** approved on 2026-11-18 (D9) · **Last updated:** 2026-11-25
+**Status:** approved on 2026-11-18 (D9) · **Last updated:** 2026-12-02
 Decisions and their reasons are logged in [DECISIONS.md](DECISIONS.md).
 
 ## 1. Goal
@@ -25,12 +25,13 @@ Question → Hypothesis → Verification with data → Implication.
 - **Implication** (written after the results, D24): Judge a defence by the quality of the chances it allows, not only by how many shots or goals it concedes. Before explaining a headline number, break it into its drivers: Juventus's record came from very few shots and the weakest chances in the league, and luck is not needed to explain it.
 - **One level deeper (M7, D29):** Juventus allowed the weakest chances. Why? Either the opponents shot from places where shots rarely go in (**where**), or, from the same places, their shots were harder to score, for example because more defenders were in the way (**how**). The rules are in section 6b.
 - **Two levels deeper (M8, D35):** What is the how part made of? How much of it comes from the kinds of shots that Juventus allowed: headers, shots under pressure, and the kind of pass before the shot? The rules are in section 6c.
+- **Why so few shots? (M9, D41):** Juventus also conceded few shots, and possession explains only part of this (D19). Where did the opponents' attacks stop: before the final third, or inside it, before a shot? The rules are in section 6d.
 
 > **xG (expected goals):** for each shot, the probability that it becomes a goal, from StatsBomb's model (based on many similar past shots). A team's **xG conceded** is the sum over all the shots it faced.
 
 ## 3. Scope
 
-- **In:** Serie A 2015/16 (all 20 teams, for comparison); StatsBomb open event data, including the positions of the players at the moment of each shot ("freeze frame", M7) and the kind of each shot (M8); Python (pandas, numpy, matplotlib, pytest for a few tests, and Python-Markdown for the PDF summaries).
+- **In:** Serie A 2015/16 (all 20 teams, for comparison); StatsBomb open event data, including the positions of the players at the moment of each shot ("freeze frame", M7), the kind of each shot (M8), and how far each possession went (M9); Python (pandas, numpy, matplotlib, pytest for a few tests, and Python-Markdown for the PDF summaries).
 - **Out, for now:** other seasons and leagues; player-position ("360") data, which this season does not have; machine learning (the straight-line model of section 6c is ordinary statistics, fitted with numpy); a web app (maybe in January, only if there is time and I agree).
 
 ## 4. Deliverables
@@ -44,6 +45,7 @@ Question → Hypothesis → Verification with data → Implication.
 - A few small automatic tests for the key calculations (D11).
 - M7 (D29): the results of section 6b in `results/`, at least one more chart (chosen after the results, as in D21), and the README and the one-page summaries updated. Each summary must still fit on one page.
 - M8 (D35): the results of section 6c in `results/`, at least one more chart (chosen after the results, as in D21), and the README updated. Whether the one-page summaries show the new result is decided after the results, as in D33, because each summary must still fit on one page.
+- M9 (D41): the results of section 6d in `results/`, at least one more chart (chosen after the results, as in D21), and the README updated. Whether the one-page summaries show the new result is decided after the results, as for M8.
 
 ## 5. Data checks (confirmed on 2026-11-18, D13)
 
@@ -140,9 +142,38 @@ These rules were fixed before any number of this section was calculated for any 
 
 **Check: a joint effect of header and pressure.** League-wide, pressure lowers the xG of headers more than the xG of other shots, and the straight-line model leaves this out. So the model is fitted again with one more column, header × under pressure (also compared inside the zones). The part of this column is split half and half between the header part and the pressure part, and the three parts are judged again with the same random sets. If a judgement changes (from supported to not supported, or the other way), both results are shown, and we say that the result depends on this joint effect.
 
+## 6d. Rules of the fourth question (fixed on 2026-12-02, before any result was calculated)
+
+These rules were fixed before any number of this section was calculated for any team (D42). Before that, only league-wide numbers were looked at, with no team split out: how far the possessions went, how many of them started in the final third, and how much the share that reached the final third depends on how "reached" is counted. The only team numbers used were the ones already published in `results/team_metrics.csv`. The promise of section 6 holds here too: if a rule turns out to be wrong after we see the results, we keep the planned version, show the new version next to it, and log the reason in DECISIONS.md.
+
+**The question.** Juventus conceded few shots per match (measure 1 of section 6), and possession explains only part of this (D19). Where did the opponents' attacks stop: before the final third, or inside it, before a shot?
+
+**Possessions and shots.** For every team: the possessions of its opponents, counted as in measure 5 of section 6 (D19), and its non-penalty shots conceded, as in measure 1. Every non-penalty shot of the opponents counts, also the few taken while the other team had the ball.
+
+**Entries.** StatsBomb turns every event so that the team doing it attacks towards x = 120 (pitch 120 × 80 yards). The final third is x ≥ 80, the last 40 yards before the goal line. A possession is an *entry* if the team with the ball had the ball in the final third at least once, that is, if one of these is at x ≥ 80:
+- the location of one of the team's own events that show it had the ball: a pass, a carry, a ball receipt that was completed, a shot, a dribble, a foul won, a miscontrol, a dispossession, a shield, or a ball recovery that succeeded;
+- the end of one of its carries or completed passes.
+
+A ball receipt that was not completed (the pass did not arrive) and defending events, such as duels and clearances, do not count. A possession counts once, however often it went in and out of the final third. A possession in which the team never had the ball in this sense is not an entry.
+
+**The split**, for every team, per match:
+- Shots conceded = possessions × share of entries × shots per entry, where share of entries = entries ÷ possessions, and shots per entry = shots conceded ÷ entries. This holds exactly.
+- So, compared with the league (all 760 team-matches together), the logarithm of the ratio of shots is the sum of the logarithms of the three ratios.
+- *Possession part*, *entry part* and *shots-per-entry part*: the logarithm of each ratio ÷ the logarithm of the ratio of shots × (the team's shots per match − the league's). They are in shots per match, and they add up to the gap exactly, in any order. Below zero: fewer possessions, a lower share of entries, or fewer shots per entry than the league.
+- The possession part is shown, but not judged: it comes from measure 5 of section 6, which was already judged as possession (D19).
+- The share of each part in Juventus's gap is shown. The share of the entry part in the entry part + the shots-per-entry part is compared with my expectation (D42), but it does not decide anything.
+
+**How each part is judged.** Only Juventus is tested, as in section 6.
+- Juventus's share of entries and its shots per entry are each compared with 10,000 random sets of team-matches, with the fixed random seed of section 6b. Here a team-match is what one team conceded in one match: its opponent's possessions, entries and non-penalty shots. As in section 6b, each random set takes whole team-matches from all 760, in a random order and each at most once. For the share of entries, a set is filled until it has at least as many possessions as Juventus's opponents had; for the shots per entry, until it has at least as many entries as Juventus conceded. The random order is the same for both; only the length differs. (A value calculated over more possessions, or more entries, varies less. So each set is filled up to the count that its value is calculated over, for the reason given in D30.)
+- "Entries": supported if fewer than 5% of the random sets have a share of entries as low as Juventus's, or lower.
+- "Shots per entry": supported if fewer than 5% of the random sets have as few shots per entry as Juventus, or fewer.
+- Otherwise the part is not supported, and we say so. Juventus's rank among the 20 teams is shown for each, but it does not decide the result.
+
+**Check: possessions that started in the final third.** A possession that starts in the final third, for example a corner, a throw-in or a free kick near the goal, or a ball won high up the pitch, is always an entry. So the share of entries also depends on how many such possessions a team allows. Everything above is calculated again, in the same way, with only the possessions whose first event with the ball (as defined above) was outside the final third, and the shots taken in them by the team with the ball. A possession in which the team never had the ball counts as one that started outside. The two judgements are made again in the same way, with the same random orders, filled up to Juventus's numbers in this check. If a judgement changes (from supported to not supported, or the other way), both results are shown, and we say that the result depends on the possessions that started in the final third.
+
 ## 7. Milestones
 
-Time budget: about 10 hours per week. Extra time is used to finish **earlier**, not to add scope (M7 and M8 were added by my own decisions, D29 and D35).
+Time budget: about 10 hours per week. Extra time is used to finish **earlier**, not to add scope (M7, M8 and M9 were added by my own decisions, D29, D35 and D41).
 
 | # | Milestone | Output | Target | Status |
 |---|---|---|---|---|
@@ -155,6 +186,7 @@ Time budget: about 10 hours per week. Extra time is used to finish **earlier**, 
 | M6 | Polish and talk track | 1-minute (Japanese and English) and 5-minute explanations; likely questions and answers; a link from the project to each kind of job I apply for; 3 practice interviews; a 10-second test of chart 1 with real readers (D26). The talk track itself is kept private | 2026-12-13 (was 2027-01-31, D26) | moved out of this plan (2026-11-25, D34): I prepare and practise on my own |
 | M7 | Why were the chances weak? (one level deeper) | rules fixed first (section 6b, D30); the split into "where" and "how" and the defenders in the way, for all 20 teams, with the check; at least one chart; README and one-page summaries updated | 2026-11-29 (D29) | done (2026-11-23): rules fixed first (D30); results (`results/where_how_tests.csv`, D31); chart 4 (D32); a new section of the README and both summaries updated, each still one page (D33) |
 | M8 | What is the how part made of? (two levels deeper) | rules fixed first (section 6c, D36); the how part split into headers, pressure, the last pass and the rest, for all 20 teams, with the check; at least one chart; README updated, and the one-page summaries only if they still fit (decided after the results) | 2026-12-20 (D35) | done (2026-11-27): rules fixed first (D36); results (`results/how_kinds_tests.csv`, D37); chart 5 (D38); a new section of the README, and one rewritten sentence in both summaries, each still one page (D39) |
+| M9 | Why so few shots? | rules fixed first (section 6d, D42); the gap in shots conceded split into the possession part, the entry part and the shots-per-entry part, for all 20 teams, with the check; at least one chart; README updated, and the one-page summaries only if they still fit (decided after the results) | 2026-12-20 (D41) | in progress: rules fixed first (D42) |
 | — | February 2027 | no new work (freeze) | — | — |
 
 ## 8. Risks and limitations
@@ -170,6 +202,10 @@ Time budget: about 10 hours per week. Extra time is used to finish **earlier**, 
 - **A straight-line model (M8).** It assumes that each kind changes xG by the same amount in every zone, whatever the other kinds are. League-wide, pressure lowers the xG of headers more than that of other shots, so a check adds this joint effect (section 6c).
 - **Kinds overlap (M8).** Most headers come after a cross or a corner. So each part is the difference that its kind makes when the other kinds are the same, not everything that comes with it.
 - **The goalkeeper's position (M8)** stays in the rest. A goalkeeper far off the line usually means a one-on-one, so its part could not be read as the goalkeeper's positioning (D36).
+- **Two more tests (M9).** The two judgements of section 6d are also made at 5% each: up to 10% for them, and up to 40% (8 × 5%) for the eight parts of sections 6b, 6c and 6d together.
+- **Stopped, or not tried (M9).** A low share of entries can mean that Juventus stopped the attacks, or that its opponents chose to sit back and attack less. The data cannot tell these apart.
+- **Restarts are new possessions (M9).** An attack that reaches the final third often wins a corner or a throw-in, and StatsBomb counts the restart as a new possession. So the possession part also holds a little of the defending, and the share of entries a little of the number of set pieces. The check in section 6d leaves out the possessions that started in the final third.
+- **Entries are seen through the events (M9).** A team counts as in the final third only when it has the ball there; a player who runs into it without the ball is not seen.
 - **Data terms:** the data is provided "as is" and StatsBomb can stop the service at any time. Raw data must not be shared (see `docs/statsbomb_terms.md`).
 - **Explaining AI-written code:** each step ends with a short walk-through of the key lines, so I can explain every calculation.
 - **Time:** other commitments in January–February come first, so the MVP is small and planned for mid-December.

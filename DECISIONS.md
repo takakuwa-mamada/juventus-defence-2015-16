@@ -570,3 +570,49 @@ Choices made by the AI assistant, listed here for my review:
 - Three new values in `src/05_report.py`, so that the Japanese text can say shares in plain words: the name of the team with the second fewest goals in Japanese; "about once in N times" for the replays (1 ÷ the share, rounded; it stops if N would be under 2); and "about once in 1000 times" said once for both shares of the random sets of the second question (each share × 1000, rounded; it stops if the two are not the same number from 1 to 9).
 - `src/05_report.py` stops if a fact that the new text states in words is no longer true: the team with the fewest shots is under 0.5 shots a match from Juventus; counted per 100 opponent possessions, Juventus drops to a lower place on shots; Juventus has the lowest xG conceded per 100 opponent possessions too; Juventus's opponents had the ball fewer times a match than the league average; and the where part and the how part are each 40% to 60% of the gap ("about half").
 - The room left at the bottom of each printed summary, measured as in D33: English about 3 mm (as before), Japanese about 4 mm (about 1 mm before).
+
+## D41 · 2026-12-02 · Why so few shots? (M9)
+
+**What happened.** After M8 and the rewrite of the Japanese summary (D40), I asked to carry on with the work. As before D29 and D35, the AI assistant first counted league-wide numbers only, without looking at any team: how far the possessions went, step by step.
+
+**Options**
+1. Follow each possession of the opponents, to see where their attacks stopped: before the final third, or inside it, before a shot (about 10–12 hours). This was option 2 of D35.
+2. Build my own xG model, to check that the results do not depend on StatsBomb's model (about 10–12 hours).
+3. No new analysis: check that the project can be run again from the start on a clean computer, and polish it (about 3–4 hours).
+
+**Choice:** 1, as a new milestone, M9.
+
+**Reason:** Juventus conceded few goals because it allowed few shots and weak chances (PLAN.md section 6). M7 and M8 looked into the weak chances, but the few shots were explained only in part, by possession (D19). Option 1 asks where the opponents' attacks stopped, with data that the project already has.
+
+**When.** By 2026-12-20, as the AI assistant suggested: the rules first (fixed on 2026-12-02, D42), the results by 2026-12-10, a chart by 2026-12-13, and the README by 2026-12-20. January stays free for my other commitments, as in D29.
+
+## D42 · 2026-12-02 · Rules of the fourth question, fixed before any result (M9)
+
+**What was looked at first**, league-wide only, with no team split out (with a script outside the repository):
+- A team had the ball 99.5 times a match on average. 51.9% of these possessions reached the final third, and there were 0.252 non-penalty shots for each possession that did: 99.5 × 51.9% × 0.252 = 13.0, the league's non-penalty shots per match.
+- How "reached" is counted matters: if the place of a pass that did not arrive, or of a defending event such as a duel, also counted, the share would be 62.3%.
+- 17.6% of the possessions started in the final third (for example after a corner, a throw-in or a free kick near the goal, or a ball won high up the pitch), so they always reach it. Of the other possessions, 41.6% reached it.
+- Two numbers of the published team table were also used: Juventus's opponents had the ball 90.1 times a match (the league: 99.5), and Juventus conceded 9.1 shots a match (the league: 13.0). So the possession part of section 6d was known before the rules were fixed: about 28% of Juventus's gap. My expectation below is about the other two parts.
+
+**Options**
+- The steps: three (the possessions × the share that reached the final third × the shots per possession that reached it) · four, with the share that reached the penalty box as well.
+- The possessions: all of them, with a check without the possessions that started in the final third · only the possessions that started outside the final third.
+
+**Choice:** Three steps, and all the possessions, with the check. The rules are in PLAN.md section 6d.
+
+**Reason:** Three steps answer the question in one sentence: did Juventus stop the attacks before the final third, or near its own goal? A fourth step would add one more test, and its last step would mix in the shots from outside the box, so it would be hard to read. With all the possessions, the three parts add up exactly to the published gap (9.1 and 13.0 shots a match). Only the possessions that started outside the final third would leave out about 4 in 10 shots (for example those after a corner, or after a ball lost high up the pitch). The check uses only those possessions, to see whether the possessions that started in the final third change a judgement.
+
+**My expectation**, written before any result: Juventus stopped the attacks mostly before the final third: the entry part is two thirds or more of the entry part + the shots-per-entry part.
+
+Choices made by the AI assistant, listed here for my review:
+- An entry counts only the places where the team with the ball had it (section 6d). A pass that did not arrive shows where the ball was meant to go, not where the team had it.
+- The final third is x ≥ 80, the last third of StatsBomb's 120-yard pitch.
+- The possession part is shown, not judged: it is measure 5 of section 6, already judged as possession (D19).
+- The split uses logarithms, so that the three parts add up to the gap whatever the order. Changing the factors one at a time would give a different split for each order.
+- Shots are counted as in measure 1, so every non-penalty shot of the opponents counts, also the 121 shots in the league (1.2%) taken while the other team had the ball. In the check, only the shots of the team with the ball count, because the check follows the possessions.
+- A possession in which the team with the ball never had it in the sense of section 6d (1.8% of the league's possessions, with no shot) is not an entry, and counts as one that started outside the final third.
+- The random sets are made as in section 6b (whole team-matches, 10,000 sets, the same random seed, 5%, one side), but each judgement fills its sets up to its own count: possessions for the share of entries, entries for the shots per entry. This follows the reason of D30.
+- My expectation is met if the entry part ÷ (the entry part + the shots-per-entry part) is two thirds or more, as D30 used thirds. This also covers the case where the shots-per-entry part is above zero: the entry part is then more than all of the two together.
+- "The league" means all 760 team-matches together, Juventus's too, as in sections 6b and 6c.
+- The chart, and whether the one-page summaries show the result, are decided after the results, as in D32, D33 and D39.
+- The limits that this question adds are in PLAN.md section 8, including the two more tests: up to 40% for the eight parts of sections 6b, 6c and 6d together.
