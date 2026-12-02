@@ -73,3 +73,7 @@ ABOUT_THE_SAME_SIZE = (1 / 3, 2 / 3)
 # The third question (PLAN.md section 6c, D36) uses the same zones, random sets and 5% line as the second.
 # My expectation (D36): the three kinds explain "most" of Juventus's how part, which means two thirds or more.
 MOST_OF_THE_HOW_PART = 2 / 3
+
+# The fourth question (PLAN.md section 6d, D42) uses the same random seed, number of random sets and 5% line.
+# The final third starts at x = 80: StatsBomb's pitch is 120 yards long, and every team attacks towards x = 120.
+FINAL_THIRD_X = 80
