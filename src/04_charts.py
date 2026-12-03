@@ -1,10 +1,10 @@
-"""Step 4: draw the five charts from the results tables (PLAN.md sections 4, 6b and 6c, D21, D22, D32, D38).
+"""Step 4: draw the six charts from the results tables (PLAN.md sections 4, 6b, 6c and 6d, D21, D22, D32, D38, D44).
 
 Run from the project root:
     .venv\\Scripts\\python src\\04_charts.py
 
 Every number on a chart is read from the tables in results/ (written by 03_metrics.py,
-03b_where_how.py and 03c_how_kinds.py). None is typed in. The charts are written to results/charts/.
+03b_where_how.py, 03c_how_kinds.py and 03d_entries.py). None is typed in. The charts are written to results/charts/.
 The titles were written for the current results: if a result changes, the
 script stops and asks for new titles, so a chart can never say the opposite
 of its results table.
@@ -66,6 +66,10 @@ def main() -> int:
     where_how_teams = pd.read_csv(RESULTS_DIR / "where_how_teams.csv", encoding="utf-8").set_index("team")
     where_how_tests = pd.read_csv(RESULTS_DIR / "where_how_tests.csv", encoding="utf-8")
     how_kinds_tests = pd.read_csv(RESULTS_DIR / "how_kinds_tests.csv", encoding="utf-8")
+    entries_teams = pd.read_csv(RESULTS_DIR / "entries_teams.csv", encoding="utf-8")
+    # Chart 6 shows the split with all the possessions, not the check (PLAN.md section 6d).
+    entries_teams = entries_teams[entries_teams["possessions_counted"] == "all"].set_index("team")
+    entries_tests = pd.read_csv(RESULTS_DIR / "entries_tests.csv", encoding="utf-8")
     if not LOGO_FILE.exists():
         sys.exit(f"StatsBomb's logo is missing ({LOGO_FILE}). Run src/01_download.py first.")
     logo = mpimg.imread(LOGO_FILE)
@@ -76,6 +80,7 @@ def main() -> int:
     save(replays_chart(table, tests, replays, logo), "3_replays.png")
     save(where_how_chart(where_how_teams, where_how_tests, logo), "4_where_how.png")
     save(how_kinds_chart(how_kinds_tests, logo), "5_how_kinds.png")
+    save(entries_chart(entries_teams, entries_tests, logo), "6_entries.png")
     return 0
 
 
@@ -313,6 +318,81 @@ def how_kinds_chart(tests: pd.DataFrame, logo) -> Figure:
     ax.grid(axis="x", color=GRID, linewidth=0.8)
     ax.set_xlabel("Percentage points of xG per shot\n(← lower)", fontsize=LABEL_PT, color=INK_SECONDARY)
     return fig
+
+
+def entries_chart(teams: pd.DataFrame, tests: pd.DataFrame, logo) -> Figure:
+    """Chart 6: from the league's shots conceded per match to Juventus's, in three steps (PLAN.md 6d, D44)."""
+    for part in ("entries", "shots per entry"):
+        expect_result(tests, part, "supported")  # the subtitle says both are lower than chance can explain
+    league, gap = part_value(tests, "league"), part_value(tests, "gap")
+    steps = [part_value(tests, part) for part in ("possession part", "entry part", "shots-per-entry part")]
+    if max(steps) >= 0:
+        sys.exit("The title of chart 6 says Juventus was lower at each step. Rewrite it in src/04_charts.py.")
+    actual = float(teams.loc[TEAM, "shots_per_team_match"])
+    # The three parts must add up to the gap, and the league plus the gap must be Juventus's value. Every number
+    # in the tables is rounded to 4 decimals, so a difference of up to 0.0002 (four numbers) or 0.00015 (three)
+    # is only rounding.
+    if abs(sum(steps) - gap) > 0.0002 or abs(league + gap - actual) > 0.00015:
+        sys.exit("In results/entries_*.csv, the three parts do not lead from the league's value to Juventus's.")
+    # The chart shows each value with one decimal. Those must add up too, or a reader who adds them up
+    # finds another total.
+    shown = [float(f"{value:.1f}") for value in (league, *steps, actual)]
+    if abs(shown[0] + sum(shown[1:4]) - shown[4]) > 1e-9:
+        sys.exit("With one decimal, the values on chart 6 do not add up. Show more decimals in src/04_charts.py.")
+    ranks = [int(tests.loc[tests["part"] == part, "rank_of_20"].item()) for part in ("entries", "shots per entry")]
+
+    title = f"Fewer shots against {TEAM}: lower at each of the three steps"
+    subtitle = (
+        "Shots per match = the opponents' possessions × the share reaching the final third × the shots per "
+        f"possession that got there. {TEAM} was {ordinal(ranks[0])} and {ordinal(ranks[1])} lowest of the "
+        f"{len(teams)} teams in the last two, both lower than chance can explain (rule fixed in advance)."
+    )
+    fig, ax = new_chart(title, subtitle, plot_in=3.0, left_in=2.1, bottom_in=0.7, logo=logo)
+
+    # From the top: the league, the three steps, Juventus. Each step starts where the bar above ended,
+    # and a thin dashed line joins them. Grey is the league; orange is Juventus and its three parts.
+    names = ["League average", "Possessions", "Share reaching\nthe final third", "Shots per possession\nthat got there",
+             TEAM]
+    levels = [league]  # where each step leaves the value: the league, then after each of the three steps
+    for step in steps:
+        levels.append(levels[-1] + step)
+    starts = [0.0] + levels[1:] + [0.0]
+    ends = [league] + levels[:3] + [actual]
+    colours = [OTHER_COLOUR] + [TEAM_COLOUR] * 4
+    rows = list(range(len(names)))
+    height = 0.55
+    ax.barh(rows, [end - start for start, end in zip(starts, ends)], left=starts, height=height,
+            color=colours, linewidth=0, zorder=3)
+    for row, x in enumerate(levels):
+        ax.plot([x, x], [row + height / 2, row + 1 - height / 2], color=INK_MUTED, linewidth=1,
+                linestyle=(0, (2, 2)), zorder=2)
+    ax.set_yticks(rows, names)
+    ax.invert_yaxis()  # the league at the top, Juventus at the bottom
+    for label in ax.get_yticklabels():
+        if label.get_text() == TEAM:
+            label.set_color(INK)
+            label.set_fontweight("bold")
+
+    # The values, as on chart 4: the two totals at the right end of their bars, each step at the end it moves to.
+    ax.annotate(f"{league:.1f}", (league, 0), xytext=(6, 0), textcoords="offset points", ha="left",
+                va="center", fontsize=LABEL_PT, color=INK_SECONDARY)
+    for row, step in enumerate(steps, start=1):
+        ax.annotate(f"{step:.1f}".replace("-", "−"), (levels[row], row), xytext=(-6, 0), textcoords="offset points",
+                    ha="right", va="center", fontsize=LABEL_PT, color=INK, fontweight="bold")
+    ax.annotate(f"{actual:.1f}", (actual, len(names) - 1), xytext=(6, 0), textcoords="offset points", ha="left",
+                va="center", fontsize=LABEL_PT, color=INK, fontweight="bold")
+
+    ax.set_xlim(0, league * 1.2)
+    ax.xaxis.set_major_locator(MultipleLocator(2))  # whole shots, without a decimal point
+    ax.grid(axis="x", color=GRID, linewidth=0.8)
+    ax.set_xlabel("Shots conceded per match  (← fewer)", fontsize=LABEL_PT, color=INK_SECONDARY)
+    return fig
+
+
+def ordinal(n: int) -> str:
+    """3 -> '3rd', 5 -> '5th'. 11, 12 and 13 take 'th'."""
+    suffix = "th" if n % 100 in (11, 12, 13) else {1: "st", 2: "nd", 3: "rd"}.get(n % 10, "th")
+    return f"{n}{suffix}"
 
 
 def new_chart(title: str, subtitle: str, plot_in: float, left_in: float, bottom_in: float, logo):

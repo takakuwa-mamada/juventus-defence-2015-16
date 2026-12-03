@@ -632,3 +632,23 @@ The rules of PLAN.md section 6d were published before any of their numbers was c
 - The code is in `src/entries.py` (tested in `tests/test_entries.py`) and `src/03d_entries.py`, which `run_all.py` runs after step 3c. Step 3d reads the raw files itself, so `src/sbdata.py` and the outputs of the other steps do not change.
 
 **A check outside the repository.** The AI assistant also counted the numbers again in another way: every event of the season put into one table, with the rules of section 6d applied column by column; the parts with another formula (the gap × the logarithm of each ratio ÷ the sum of the three logarithms); the ranks by counting the teams with a lower value; and the random sets drawn once from the seed and cut where the running count reaches Juventus's count. All of them matched the tables, for every team and for both ways of counting.
+
+## D44 · 2026-12-03 · The chart of the fourth question (M9)
+
+Chosen after the results, as in D21, D32 and D38.
+
+**Options**
+- A. a bridge chart in the same form as charts 4 and 5: from the league's non-penalty shots conceded per match to Juventus's, through the possession part, the entry part and the shots-per-entry part
+- B. the 20 teams as dots: the share of entries across and the shots per entry up, with lines at the league's values
+- C. a funnel: the opponents' possessions, entries and shots per match, for the league and for Juventus
+
+**Choice:** A.
+
+**Reason:** A shows the answer to the question in one picture: how much of Juventus's gap in shots each of the three steps explains. It has the same form as charts 4 and 5, so it is read in the same way. B shows where Juventus stands among the 20 teams on the two values that were judged, but not the possession part or how the gap is split. C has the plainest numbers, but it does not show how much each step explains, and its entries per match also hold the effect of the number of possessions. What B would add, that Juventus was not the lowest on either judged value, is in the subtitle of A.
+
+Choices made by the AI assistant, listed here for my review:
+- The chart is `results/charts/6_entries.png`. Grey is the league; orange is Juventus and its three parts, as on chart 4. It shows the split with all the possessions; the check (only the possessions that started outside the final third) is in the tables only.
+- The title says that Juventus was lower at each of the three steps, and the script stops if any of the three parts is zero or above. The subtitle gives the three steps as a product, Juventus's ranks among the 20 teams on the two judged values, and that both are lower than chance can explain. The ranks are read from `results/entries_tests.csv`, and the script stops if either judgement changes.
+- My expectation (D42) is not on the chart: with it, the subtitle would be seven lines long, too many for a phone. The README gives it.
+- The values are in shots per match, with one decimal. The script stops if the three parts do not add up to the gap beyond rounding, if the league's value plus the gap is not Juventus's value, or if the values as shown, with one decimal, do not add up. Juventus's value is read from `results/entries_teams.csv`, the others from `results/entries_tests.csv`.
+- The names of the rows use the words of the subtitle. The x axis has a tick every 2 shots.
