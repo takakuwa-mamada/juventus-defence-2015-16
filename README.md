@@ -3,7 +3,7 @@
 
 Juventus conceded only 20 goals in 38 league matches in 2015/16, the fewest of the 20 teams (Napoli were next, with 32). This project asks why, with StatsBomb's free event data for all 380 matches of the season.
 
-**Short answer.** Juventus allowed the weakest chances in the league, and almost the fewest shots. Their goals conceded are within what chance can explain, so luck is not needed to explain their record. One level deeper, the weakness of the chances splits into two parts of about the same size: the opponents shot from worse places, and from the same places their shots were still less likely to go in. Two levels deeper, three kinds of shots (headers, shots under pressure and the kind of the last pass) explain only 9% of the how part; I expected 67% or more.
+**Short answer.** Juventus allowed the weakest chances in the league, and almost the fewest shots. Their goals conceded are within what chance can explain, so luck is not needed to explain their record. One level deeper, the weakness of the chances splits into two parts of about the same size: the opponents shot from worse places, and from the same places their shots were still less likely to go in. Two levels deeper, three kinds of shots (headers, shots under pressure and the kind of the last pass) explain only 9% of the how part; I expected 67% or more. As for the few shots, the opponents had the ball fewer times, reached the final third less often, and took fewer shots once there: each of the three steps explains part of the gap.
 
 **One-page summary:** [English](docs/summary_en.md) ([PDF](docs/summary_en.pdf)) · [Japanese](docs/summary_ja.md) ([PDF](docs/summary_ja.pdf))
 
@@ -26,7 +26,7 @@ The rules for judging each part of the hypothesis were fixed and committed befor
 
 **Goals about what xG predicted: consistent with the data.** Juventus conceded 16 goals from non-penalty shots, while the chances they allowed were worth 19.3 xG: 3.3 goals fewer than expected (3 teams had a bigger gap). To see whether a gap like this could be chance, the season was replayed 10,000 times: in each replay, every shot that Juventus faced became a goal with a probability equal to its xG. 24.7% of the replays ended with 16 goals or fewer. Under 5% would have meant "far fewer goals than xG", so the gap is within what chance can explain. With penalties included, the result is the same (24.5% of the replays).
 
-**Possession: it explains part of the low numbers.** A team that keeps the ball gives its opponents fewer chances to attack. So the shots and xG conceded were also counted per 100 opponent possessions (a possession is one spell of play by one team, however short). On this scale, Juventus is 3rd on shots and 1st on xG. The rule fixed in advance says that possession explains part of the low numbers unless Juventus is first on both.
+**Possession: it explains part of the low numbers.** A team that keeps the ball gives its opponents fewer chances to attack. So the shots and xG conceded were also counted per 100 opponent possessions (a possession is one spell of play by one team, however short). On this scale, Juventus is 3rd on shots and 1st on xG. The rule fixed in advance says that possession explains part of the low numbers unless Juventus is first on both. The fourth question splits the gap in shots into possession and two more steps, in [its own section](#why-so-few-shots).
 
 All the results: [`results/hypothesis_tests.csv`](results/hypothesis_tests.csv) (the tests) and [`results/team_metrics.csv`](results/team_metrics.csv) (every measure for every team).
 
@@ -68,6 +68,30 @@ First, a straight-line model of all the league's shots, comparing only shots in 
 
 All the results: [`results/how_kinds_tests.csv`](results/how_kinds_tests.csv) (the tests), [`results/how_kinds_teams.csv`](results/how_kinds_teams.csv) (every team) and [`results/how_kinds_league.csv`](results/how_kinds_league.csv) (the league-wide model).
 
+## Why so few shots?
+
+Besides the weak chances, Juventus faced the 2nd fewest shots, and possession explains only part of this. Where did the opponents' attacks stop: before the final third, or inside it, before a shot? A fourth set of rules was fixed and committed before any of these results was calculated: see [the fourth set of rules in PLAN.md](PLAN.md#6d-rules-of-the-fourth-question-fixed-on-2026-12-02-before-any-result-was-calculated) and commit [`46cdb96`](https://github.com/takakuwa-mamada/juventus-defence-2015-16/commit/46cdb960505e5b2212629ff3a405cfc0dbb7e147).
+
+The shots that a team faces per match are the product of three numbers: how many possessions its opponents had per match, the share of those possessions that reached the final third (the third of the pitch nearest the goal they attack) with the ball, and the shots per possession that got there (per *entry*). So the gap between a team and the league splits into three parts, one for each number, which add up exactly; they are calculated with logarithms, so the order of the steps does not matter. For the last two numbers, Juventus's value was compared with 10,000 random sets of whole team-matches, as in the sections above, each with at least as many possessions (for the share) or entries (for the shots per entry) as Juventus faced. These numbers say where the attacks stopped, not who stopped them (see the limitations).
+
+The league's teams faced 13.0 non-penalty shots per match, and Juventus 9.1: 3.9 fewer.
+
+**Possessions: shown, not judged.** Juventus's opponents had the ball 90.1 times per match, against 99.5 on average in the league, the fewest of the 20 teams. This part is 1.1 shots per match, 28% of the gap. Possession was already judged in the first question, so it is not judged again.
+
+**The share that reached the final third: supported.** 45.1% of the opponents' possessions got there, against 51.9% in the league: the 3rd lowest of the 20 teams (Napoli and Fiorentina were lower). No random set was as low. This part is 1.5 shots per match, 39% of the gap.
+
+**Shots once there: supported.** 0.22 shots per entry, against 0.25 in the league: the 5th lowest. Only 1.69% of the random sets were as low. This part is 1.3 shots per match, 33% of the gap.
+
+**My expectation: not met.** Before the results, I expected the attacks to stop mostly before the final third: at least 67% of the last two parts together would come from the share that got there. It is 54%: the share that got there makes 1.5 shots per match of the gap, and the shots once there 1.3.
+
+**Two ways to few shots (shown, not judged).** Napoli, who faced the fewest shots (9.0 per match), did it mostly in one step: their opponents reached the final third less often than any other team's (39.3% of their possessions), and this step makes 76% of their gap. Juventus's gap is spread over all three steps.
+
+**Check.** A possession that starts in the final third, such as a corner, a throw-in or a free kick near the goal, or a ball won high up the pitch, always counts as reaching it. Without these possessions, both judgements are the same: Juventus is 3rd lowest on the share and 4th on the shots per entry, and 0.01% and 1.34% of the random sets were as low.
+
+![From the league's shots per match to Juventus's, in three steps](results/charts/6_entries.png)
+
+All the results: [`results/entries_tests.csv`](results/entries_tests.csv) (the tests), [`results/entries_teams.csv`](results/entries_teams.csv) (every team, with all the possessions and in the check) and [`results/entries_league.csv`](results/entries_league.csv) (the league).
+
 ## The other two charts
 
 ![Goals minus xG for every team](results/charts/2_goals_vs_xg.png)
@@ -78,7 +102,7 @@ All the results: [`results/how_kinds_tests.csv`](results/how_kinds_tests.csv) (t
 
 > Judge a defence by the quality of the chances it allows, not only by how many shots or goals it concedes.
 >
-> Before explaining a headline number, break it into its drivers: Juventus's record came from very few shots and the weakest chances in the league, and luck is not needed to explain it. One level deeper, the weak chances came about half from where the opponents shot and half from how. Two levels deeper, the kinds of shots that I expected to explain most of the how part explain only 9% of it: test an explanation before you tell it.
+> Before explaining a headline number, break it into its drivers: Juventus's record came from very few shots and the weakest chances in the league, and luck is not needed to explain it. The few shots came only partly from the opponents having the ball fewer times (28% of the gap); the rest came from a lower share of their attacks reaching the final third and fewer shots once there. One level deeper, the weak chances came about half from where the opponents shot and half from how. Two levels deeper, the kinds of shots that I expected to explain most of the how part explain only 9% of it: test an explanation before you tell it.
 
 ## How the data was checked
 
@@ -102,11 +126,13 @@ Before any analysis, the data passed all 9 checks below ([`results/data_checks.c
 - **"Within chance" is not proof of no luck.** One season is short: the replay would have called the goals "far fewer than xG" only if Juventus had conceded 12 or fewer.
 - **The goalkeeper's part and luck cannot be fully separated.** xG measures the chance at the moment of the shot, not how well the shot was struck.
 - **Possessions are counted, not timed.** Every possession counts once, however short. This is not the share of time on the ball.
-- **Event data only.** The data shows what happened on the ball. It shows where the other players were only when a shot was taken, and not always for every player.
+- **Event data only.** The data shows what happened on the ball. It shows where the other players were only when a shot was taken, and not always for every player. So a team counts as in the final third only when it has the ball there.
 - **What "how" means.** The how part is everything that is not the place: the pressure on the shooter, the body part, the type of shot, the goalkeeper's position, and small differences of place inside a zone. So it is not only how well Juventus defended. StatsBomb's xG may already use some of the players' positions.
-- **6 more tests.** The 3 tests of the second question and the 3 of the third were each judged at 5%, so the chance that at least one of them is supported by luck alone can be up to 30%. For the two supported parts, only 0.11% and 0.10% of the random sets were as low.
+- **8 more tests.** The 3 tests of the second question, the 3 of the third and the 2 of the fourth were each judged at 5%, so the chance that at least one of them is supported by luck alone can be up to 40%. Three of the four supported parts (where, how and the share of entries: 0.11%, 0.10% and 0.00% of the random sets were as low) would pass even a stricter rule that allows for the 8 tests: 5% ÷ 8, about 0.6%. The shots per entry (1.69%) would not.
 - **Kinds, not quality.** The third question counts how often each kind of shot came, compared with the league's shots from the same places. It does not measure whether the shots of one kind were better or worse than usual: weaker headers than usual, for example, end up in the rest. The rest is what the three kinds do not explain, not a cause that was measured.
 - **A straight-line model.** It assumes that each kind changes xG by the same amount in every zone, whatever the other kinds are. League-wide, pressure lowers the xG of headers more than that of other shots. The check adds this joint effect and gives the same judgements.
+- **Stopped, or not tried.** A low share of entries, or few shots per entry, can mean that Juventus stopped the attacks, or that the opponents chose to sit back and attack less. The data cannot tell these apart.
+- **Restarts are new possessions.** StatsBomb starts a new possession at every corner, throw-in and free kick, even when the same team had the ball before. So when Juventus's opponents win a corner, they get one more possession, which starts in the final third and so counts as an entry. The number of possessions therefore also depends partly on the defending, and the share of entries partly on the number of set pieces. The check leaves out every possession that started in the final third, and its judgements are the same.
 
 ## How to rerun
 

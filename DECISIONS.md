@@ -652,3 +652,31 @@ Choices made by the AI assistant, listed here for my review:
 - My expectation (D42) is not on the chart: with it, the subtitle would be seven lines long, too many for a phone. The README gives it.
 - The values are in shots per match, with one decimal. The script stops if the three parts do not add up to the gap beyond rounding, if the league's value plus the gap is not Juventus's value, or if the values as shown, with one decimal, do not add up. Juventus's value is read from `results/entries_teams.csv`, the others from `results/entries_tests.csv`.
 - The names of the rows use the words of the subtitle. The x axis has a tick every 2 shots.
+
+## D45 · 2026-12-03 · The fourth question in the README, not in the one-page summaries (M9)
+
+Decided after the results, as PLAN.md section 4 planned for M9, and as in D33 and D39.
+
+**Options for the README**
+- A. a new section after the one of the third question: "Why so few shots?"
+- B. the same section right after "What I found", before the sections on the weak chances
+
+**Options for the one-page summaries**
+- A. no change: the fourth question only in the README
+- B. the point on possession rewritten with the result of the fourth question, in the same number of lines
+- C. one more point in the list of results, with another sentence cut
+
+**Choice:** README A, summaries A.
+
+**Reason:** In the README, A keeps the questions in the order in which they were asked, each with its own rules fixed first, and leaves the headings and links as they are. B would read in the order of the answer (few shots, then weak chances), but it would push the strongest result further down (the weak chances, with both of their parts the lowest of the 20 teams), and it would break the flow from "one level deeper" to "two levels deeper". In the summaries, unlike in M8 (D39), the new results make no sentence wrong: the point on possession already says that possession explains part. The room left at the bottom of each printed summary, measured as in D33, is less than one line (English about 3 to 4 mm, Japanese about 4 to 5 mm). So B would squeeze the point on possession into one line in English and two in Japanese, and the result per 100 possessions (section 6) would leave the summaries; C would need another sentence to be cut.
+
+Choices made by the AI assistant, listed here for my review:
+- The AI assistant drafted the text, and I read the draft before it went into `templates/`.
+- The new section has the same form as those of the second and third questions: the question, the link to the rules fixed first, the method, a paragraph for each part, my expectation, the check, the chart and the tables. The Short answer and the So what each get one sentence, and the paragraph on possession in "What I found" a link to the new section.
+- Shots per match have one decimal, as on chart 6. The shares of the gap are whole percents, and the shares of the random sets have two decimals, as for where and how. `src/05_report.py` stops if the values as shown do not add up: the league's value minus Juventus's must be the gap, and so must the sum of the three parts, and the three shares of the gap must add up to 100%.
+- "Two ways to few shots" compares Juventus with Napoli, the team that faced the fewest shots. It was seen after the results, so it is shown, not judged. "Mostly in one step" uses the same two thirds as my expectation (D42).
+- The limitation on the number of tests now counts the tests of the second, third and fourth questions: 8, so the chance that at least one of them is supported by luck alone can be up to 40%. It also says which supported parts would pass a stricter rule that allows for the 8 tests (5% ÷ 8, about 0.6%): where, how and the share of entries would, and the shots per entry would not. This is a note on the limits, not a new rule: no judgement changes.
+- Two limitations of PLAN.md section 8 (D42) are added to the README: "Stopped, or not tried" and "Restarts are new possessions". "Event data only" gets one more sentence: a team counts as in the final third only when it has the ball there.
+- `src/05_report.py` stops if one of the facts that the new text states in words is no longer true: for example, if either judgement changes, if one of the three parts is zero or above, if the possession part is half of the gap or more, if Napoli no longer has the lowest share of entries, or if a supported part would pass, or fail, the stricter rule in another way.
+
+**A check outside the repository.** The limitation "Restarts are new possessions" says that StatsBomb starts a new possession at every corner, throw-in and free kick. The AI assistant checked this on the raw data of the season: it holds for every one of them, and in the final third most of them follow a possession of the same team, as when an attack wins a corner. So the same limitation in PLAN.md section 8 needed no change.

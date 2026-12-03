@@ -18,8 +18,8 @@ import sys
 import pandas as pd
 
 from config import (
-    DOCS_DIR, FAR_FEWER_SHARE, LOGO_URL, MIN_PLAYERS_IN_FRAME, MOST_OF_THE_HOW_PART, N_ANGLE_GROUPS, N_DISTANCE_GROUPS,
-    N_RANDOM_SETS, RESULTS_DIR, ROOT, SUPPORTED_SHARE, TEAM, TEMPLATES_DIR,
+    DOCS_DIR, FAR_FEWER_SHARE, LOGO_URL, MIN_PLAYERS_IN_FRAME, MOST_OF_THE_HOW_PART, MOSTLY_BEFORE_THE_FINAL_THIRD,
+    N_ANGLE_GROUPS, N_DISTANCE_GROUPS, N_RANDOM_SETS, RESULTS_DIR, ROOT, SUPPORTED_SHARE, TEAM, TEMPLATES_DIR,
 )
 
 # Each template, and the file written from it.
@@ -39,6 +39,10 @@ JUDGED_PARTS = ["where", "how", "defenders in the way"]
 HOW_KINDS_JUDGED_PARTS = ["header", "pressure", "last pass"]
 # The kinds of last pass with a coefficient. The sixth, any other pass, is the one they are compared with.
 LAST_PASS_KINDS = ["corner", "another set piece", "cross", "through ball", "no pass"]
+# The fourth question (PLAN.md section 6d): the three parts of the gap in shots, and the two values that are judged.
+# The possession part is shown, not judged (D42).
+ENTRIES_PARTS = ["possession part", "entry part", "shots-per-entry part"]
+ENTRIES_JUDGED_PARTS = ["entries", "shots per entry"]
 
 
 def main() -> int:
@@ -52,14 +56,22 @@ def main() -> int:
     how_kinds_teams = read("how_kinds_teams.csv").set_index("team")
     how_kinds_tests = read("how_kinds_tests.csv")
     how_kinds_league = read("how_kinds_league.csv").set_index("kind")
+    # The fourth question: the rows with all the possessions (the other rows are the check).
+    entries_teams = read("entries_teams.csv")
+    entries_teams = entries_teams[entries_teams["possessions_counted"] == "all"].set_index("team")
+    entries_tests = read("entries_tests.csv")
+    entries_league = read("entries_league.csv").set_index("possessions_counted").loc["all"]
 
     check_results(table, tests, checks)
     check_where_how(where_how_tests)
     check_how_kinds(how_kinds_teams, how_kinds_tests, how_kinds_league)
+    check_entries(entries_teams, entries_tests, table)
+    check_later_tests(where_how_tests, how_kinds_tests, entries_tests)
     values = values_for_text(table, tests, replays, checks, manifest)
     values.update(where_how_values(where_how_teams, where_how_tests))
     values.update(how_kinds_values(how_kinds_teams, how_kinds_tests, how_kinds_league))
-    values.update(new_tests_values())
+    values.update(entries_values(entries_teams, entries_tests, entries_league, table))
+    values.update(later_tests_values())
 
     # Fill every template first, and write the files only if all of them are fine.
     texts = {}
@@ -204,6 +216,85 @@ def last_pass_pieces(juve: pd.Series, league: pd.DataFrame) -> dict[str, float]:
     }
 
 
+def check_entries(teams: pd.DataFrame, tests: pd.DataFrame, table: pd.DataFrame) -> None:
+    """Stop if a result of the fourth question (PLAN.md section 6d) is not the one that the text was written for."""
+    for name in ENTRIES_JUDGED_PARTS:
+        expect(tests, name, "supported")
+        expect(tests, f"{name} (check)", "supported")
+    expect(tests, "my expectation", "not met")
+    part = tests.set_index("part")
+    juve = teams.loc[TEAM]
+    gap = part.loc["gap", "value"]
+    parts = [part.loc[name, "value"] for name in ENTRIES_PARTS]
+    fewest = teams.loc[fewest_shots_team(table)]
+    lower = lower_share_of_entries(teams)
+
+    def shown(value: float) -> float:
+        """A number of shots as the text shows it, with one decimal."""
+        return float(f"{abs(value):.1f}")
+
+    facts = {
+        "the check gave the same judgements": all(
+            "the same judgement" in part.loc[f"{name} (check)", "result"] for name in ENTRIES_JUDGED_PARTS
+        ),
+        "Juventus was lower than the league at each of the three steps": all(value < 0 for value in parts),
+        # The tables have 4 decimals, so the sums are only equal up to their rounding.
+        "the three parts add up to the gap, and the league's value plus the gap is Juventus's": (
+            abs(sum(parts) - gap) <= 0.0002
+            and abs(part.loc["league", "value"] + gap - juve["shots_per_team_match"]) <= 0.00015
+        ),
+        # A reader can add up the numbers that the text shows.
+        "with one decimal, the league's value minus Juventus's is the gap, and so is the sum of the three parts": (
+            abs(shown(part.loc["league", "value"]) - shown(juve["shots_per_team_match"]) - shown(gap)) < 1e-9
+            and abs(sum(shown(value) for value in parts) - shown(gap)) < 1e-9
+        ),
+        "the shares of the gap, as shown, add up to 100%": sum(int(f"{value / gap:.0%}"[:-1]) for value in parts) == 100,
+        "Juventus's opponents had the fewest possessions per match": juve["rank_possessions_per_team_match"] == 1,
+        "possession explains only part (under half) of the gap": parts[0] / gap < 0.5,
+        "no random set had a share of entries as low as Juventus's": part.loc["entries", "share_of_random_sets"] == 0,
+        "the teams named as lower are all the teams ranked above Juventus, and there is at least one": (
+            1 <= len(lower) == part.loc["entries", "rank_of_20"] - 1
+        ),
+        "none of Juventus's three parts is most (two thirds or more) of the gap": all(
+            value / gap < MOSTLY_BEFORE_THE_FINAL_THIRD for value in parts
+        ),
+        "the team with the fewest shots had the lowest share of entries": (
+            teams["share_of_entries"].idxmin() == fewest.name
+        ),
+        "that team's entry part is most (two thirds or more) of its gap": (
+            fewest["entry_part"] / fewest["gap"] >= MOSTLY_BEFORE_THE_FINAL_THIRD
+        ),
+    }
+    for fact, holds in facts.items():
+        if not holds:
+            sys.exit(f"The text in templates/ says: {fact}. The results no longer show this. Rewrite the text.")
+
+
+def check_later_tests(where_how_tests: pd.DataFrame, how_kinds_tests: pd.DataFrame, entries_tests: pd.DataFrame) -> None:
+    """Stop if the limitation on the tests of the second to fourth questions (PLAN.md section 8) no longer describes
+    the results: the supported parts are where, how, the share of entries and the shots per entry, and all of them
+    but the last would pass a stricter rule that allows for all these tests."""
+    judged = pd.concat([
+        where_how_tests[where_how_tests["part"].isin(JUDGED_PARTS)],
+        how_kinds_tests[how_kinds_tests["part"].isin(HOW_KINDS_JUDGED_PARTS)],
+        entries_tests[entries_tests["part"].isin(ENTRIES_JUDGED_PARTS)],
+    ])
+    supported = judged[judged["result"].str.startswith("supported")]
+    passes_stricter_rule = supported["share_of_random_sets"] < SUPPORTED_SHARE / n_later_tests()
+    facts = {
+        "each judged part is one test": len(judged) == n_later_tests(),
+        "the supported parts are where, how, the share of entries and the shots per entry": (
+            set(supported["part"]) == {"where", "how", "entries", "shots per entry"}
+        ),
+        "all of them but the shots per entry would pass the stricter rule": (
+            set(supported.loc[passes_stricter_rule, "part"]) == {"where", "how", "entries"}
+        ),
+    }
+    for fact, holds in facts.items():
+        if not holds:
+            sys.exit(f"The text in templates/ says: {fact}. The results no longer show this. Rewrite the text.")
+
+
 def expect(tests: pd.DataFrame, part: str, start: str) -> None:
     """Stop if the result of a part of the hypothesis does not start as the text expects."""
     results = tests.loc[tests["part"] == part, "result"].unique()
@@ -339,16 +430,95 @@ def how_kinds_values(teams: pd.DataFrame, tests: pd.DataFrame, league: pd.DataFr
     }
 
 
-def new_tests_values() -> dict[str, str]:
-    """The tests that the second and third questions added (PLAN.md section 8), and the most that the chance
-    of at least one of them being supported by luck alone can be, without assuming that they are independent."""
-    n_second, n_third = len(JUDGED_PARTS), len(HOW_KINDS_JUDGED_PARTS)
+def entries_values(teams: pd.DataFrame, tests: pd.DataFrame, league: pd.Series, table: pd.DataFrame) -> dict[str, str]:
+    """The values of the fourth question (PLAN.md section 6d), already written as text."""
+    part = tests.set_index("part")
+    juve = teams.loc[TEAM]
+    gap = part.loc["gap", "value"]
+    fewest = teams.loc[fewest_shots_team(table)]
+
+    def shots_fewer(name: str) -> str:
+        """A part: how many shots per match fewer than the league it makes (all three are below zero)."""
+        return f"{-part.loc[name, 'value']:.1f}"
+
+    def share_of_gap(name: str) -> str:
+        return f"{part.loc[name, 'value'] / gap:.0%}"
+
+    def share_of_random_sets(name: str) -> str:
+        return f"{part.loc[name, 'share_of_random_sets']:.2%}"
+
+    def rank(name: str) -> str:
+        return ordinal(int(part.loc[name, "rank_of_20"]))
+
     return {
-        "n_tests_second": str(n_second),
-        "n_tests_third": str(n_third),
-        "n_new_tests": str(n_second + n_third),
-        "any_new_test_pct": f"{(n_second + n_third) * SUPPORTED_SHARE:.0%}",
+        # From the league's shots per match to Juventus's, in three steps.
+        "entries_league_shots": f"{part.loc['league', 'value']:.1f}",
+        "entries_juve_shots": f"{juve['shots_per_team_match']:.1f}",
+        "entries_gap": f"{-gap:.1f}",
+        # The possessions (shown, not judged).
+        "juve_possessions_per_match": f"{juve['possessions_per_team_match']:.1f}",
+        "league_possessions_per_match": f"{league['possessions_per_team_match']:.1f}",
+        "possession_part": shots_fewer("possession part"),
+        "possession_part_share": share_of_gap("possession part"),
+        # The share of the possessions that reached the final third (the entries).
+        "juve_entry_share": f"{juve['share_of_entries']:.1%}",
+        "league_entry_share": f"{league['share_of_entries']:.1%}",
+        "entries_rank": rank("entries"),
+        "lower_entry_teams": and_list(lower_share_of_entries(teams)),
+        "entries_share": share_of_random_sets("entries"),
+        "entry_part": shots_fewer("entry part"),
+        "entry_part_share": share_of_gap("entry part"),
+        # The shots per entry.
+        "juve_shots_per_entry": f"{juve['shots_per_entry']:.2f}",
+        "league_shots_per_entry": f"{league['shots_per_entry']:.2f}",
+        "shots_per_entry_rank": rank("shots per entry"),
+        "shots_per_entry_share": share_of_random_sets("shots per entry"),
+        "shots_per_entry_part": shots_fewer("shots-per-entry part"),
+        "shots_per_entry_part_share": share_of_gap("shots-per-entry part"),
+        # My expectation (D42).
+        "entries_expected_pct": f"{MOSTLY_BEFORE_THE_FINAL_THIRD:.0%}",
+        "entries_expectation_share": f"{part.loc['my expectation', 'value']:.0%}",
+        # The team with the fewest shots (shown, not judged).
+        "fewest_shots_entry_share": f"{fewest['share_of_entries']:.1%}",
+        "fewest_shots_entry_part_share": f"{fewest['entry_part'] / fewest['gap']:.0%}",
+        # The check: only the possessions that started outside the final third.
+        "entries_check_rank": rank("entries (check)"),
+        "shots_per_entry_check_rank": rank("shots per entry (check)"),
+        "entries_check_share": share_of_random_sets("entries (check)"),
+        "shots_per_entry_check_share": share_of_random_sets("shots per entry (check)"),
     }
+
+
+def later_tests_values() -> dict[str, str]:
+    """The tests that the second, third and fourth questions added (PLAN.md section 8); the most that the chance
+    of at least one of them being supported by luck alone can be, without assuming that they are independent;
+    and a stricter rule that allows for all of them: the share for one test, divided by the number of tests."""
+    n_later = n_later_tests()
+    return {
+        "n_tests_second": str(len(JUDGED_PARTS)),
+        "n_tests_third": str(len(HOW_KINDS_JUDGED_PARTS)),
+        "n_tests_fourth": str(len(ENTRIES_JUDGED_PARTS)),
+        "n_later_tests": str(n_later),
+        "any_later_test_pct": f"{n_later * SUPPORTED_SHARE:.0%}",
+        "strict_pct": f"{SUPPORTED_SHARE / n_later:.1%}",
+    }
+
+
+def n_later_tests() -> int:
+    """One test for each judged part of the second, third and fourth questions."""
+    return len(JUDGED_PARTS) + len(HOW_KINDS_JUDGED_PARTS) + len(ENTRIES_JUDGED_PARTS)
+
+
+def lower_share_of_entries(teams: pd.DataFrame) -> list[str]:
+    """The teams whose opponents reached the final third in a lower share of their possessions than Juventus's,
+    lowest first."""
+    lower = teams[teams["share_of_entries"] < teams.loc[TEAM, "share_of_entries"]]
+    return lower.sort_values("share_of_entries", kind="stable").index.tolist()
+
+
+def and_list(names: list[str]) -> str:
+    """["Napoli"] -> "Napoli"; ["Napoli", "Fiorentina"] -> "Napoli and Fiorentina"; three names -> "A, B and C"."""
+    return names[0] if len(names) == 1 else ", ".join(names[:-1]) + " and " + names[-1]
 
 
 def points(share: float) -> str:
