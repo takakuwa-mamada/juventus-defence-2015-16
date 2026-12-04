@@ -1,6 +1,6 @@
 # Plan: Why did Juventus concede so few goals? (Serie A 2015/16)
 
-**Status:** approved on 2026-11-18 (D9) · **Last updated:** 2026-12-03
+**Status:** approved on 2026-11-18 (D9) · **Last updated:** 2026-12-04
 Decisions and their reasons are logged in [DECISIONS.md](DECISIONS.md).
 
 ## 1. Goal
@@ -26,13 +26,14 @@ Question → Hypothesis → Verification with data → Implication.
 - **One level deeper (M7, D29):** Juventus allowed the weakest chances. Why? Either the opponents shot from places where shots rarely go in (**where**), or, from the same places, their shots were harder to score, for example because more defenders were in the way (**how**). The rules are in section 6b.
 - **Two levels deeper (M8, D35):** What is the how part made of? How much of it comes from the kinds of shots that Juventus allowed: headers, shots under pressure, and the kind of pass before the shot? The rules are in section 6c.
 - **Why so few shots? (M9, D41):** Juventus also conceded few shots, and possession explains only part of this (D19). Where did the opponents' attacks stop: before the final third, or inside it, before a shot? The rules are in section 6d.
+- **Checking the xG (M10, D46):** Two answers above rest on StatsBomb's xG model. Do they still hold with an xG model of my own, which leaves out the goalkeeper's position? The rules are in section 6e.
 
 > **xG (expected goals):** for each shot, the probability that it becomes a goal, from StatsBomb's model (based on many similar past shots). A team's **xG conceded** is the sum over all the shots it faced.
 
 ## 3. Scope
 
 - **In:** Serie A 2015/16 (all 20 teams, for comparison); StatsBomb open event data, including the positions of the players at the moment of each shot ("freeze frame", M7), the kind of each shot (M8), and how far each possession went (M9); Python (pandas, numpy, matplotlib, pytest for a few tests, and Python-Markdown for the PDF summaries).
-- **Out, for now:** other seasons and leagues; player-position ("360") data, which this season does not have; machine learning (the straight-line model of section 6c is ordinary statistics, fitted with numpy); a web app (maybe in January, only if there is time and I agree).
+- **Out, for now:** other seasons and leagues; player-position ("360") data, which this season does not have; machine learning (the straight-line model of section 6c and the logistic regression of section 6e are ordinary statistics, fitted with numpy); a web app (maybe in January, only if there is time and I agree).
 
 ## 4. Deliverables
 
@@ -46,6 +47,7 @@ Question → Hypothesis → Verification with data → Implication.
 - M7 (D29): the results of section 6b in `results/`, at least one more chart (chosen after the results, as in D21), and the README and the one-page summaries updated. Each summary must still fit on one page.
 - M8 (D35): the results of section 6c in `results/`, at least one more chart (chosen after the results, as in D21), and the README updated. Whether the one-page summaries show the new result is decided after the results, as in D33, because each summary must still fit on one page.
 - M9 (D41): the results of section 6d in `results/`, at least one more chart (chosen after the results, as in D21), and the README updated. Whether the one-page summaries show the new result is decided after the results, as for M8.
+- M10 (D46): the results of section 6e in `results/`, at least one more chart (chosen after the results, as in D21), and the README updated. Whether the one-page summaries show the new result is decided after the results, as for M8 and M9.
 
 ## 5. Data checks (confirmed on 2026-11-18, D13)
 
@@ -171,9 +173,34 @@ A ball receipt that was not completed (the pass did not arrive) and defending ev
 
 **Check: possessions that started in the final third.** A possession that starts in the final third, for example a corner, a throw-in or a free kick near the goal, or a ball won high up the pitch, is always an entry. So the share of entries also depends on how many such possessions a team allows. Everything above is calculated again, in the same way, with only the possessions whose first event with the ball (as defined above) was outside the final third, and the shots taken in them by the team with the ball. A possession in which the team never had the ball counts as one that started outside. The two judgements are made again in the same way, with the same random orders, filled up to Juventus's numbers in this check. If a judgement changes (from supported to not supported, or the other way), both results are shown, and we say that the result depends on the possessions that started in the final third.
 
+## 6e. Rules of the xG check (fixed on 2026-12-04, before any result was calculated)
+
+These rules were fixed before any number of this section was calculated for any team (D47). Before that, only league-wide numbers were looked at, with no team split out: how well logistic regressions with different inputs predict the league's goals, and how much of StatsBomb's own xG each set of inputs describes. The promise of section 6 holds here too: if a rule turns out to be wrong after we see the results, we keep the planned version, show the new version next to it, and log the reason in DECISIONS.md.
+
+**The question.** Two answers of section 6 rest on StatsBomb's xG: "the weakest chances" (measure 2) and "goals about what xG predicted" (the replay, D17). Do they still hold with an xG model of my own, whose inputs I can name? League-wide, StatsBomb's xG also changes with the goalkeeper's position at the moment of the shot, but the hypothesis keeps the goalkeeper apart from how the team defended (section 2, D30). So my model leaves the goalkeeper's position out. It measures the chances apart from the goalkeeper, and the replay then asks whether the goalkeeper or luck mattered.
+
+**Shots.** All non-penalty shots of the season, as in section 6. A shot is a goal if its outcome is "Goal".
+
+**The model.** A logistic regression: for each shot, log(p ÷ (1 − p)) is a constant plus each input times its coefficient, where p is the chance that the shot becomes a goal. The coefficients are the ones that make the goals and misses that really happened the most likely (fitted with numpy by Newton's method). The inputs:
+- *Place*, as in section 6b: the distance to the centre of the goal, its logarithm, and the angle between the lines to the two posts.
+- *Kind:* header; a body part that is neither a foot nor the head; a direct free kick; under pressure (each yes or no); and the kind of the last pass, as in section 6c (a yes-or-no column for each kind except "any other pass", the reference).
+- *Defenders at the moment of the shot*, from the freeze frame: the defenders in the way, as in section 6b (not the goalkeeper; 3 or more count as 3), and log(1 + the distance in yards from the ball to the nearest defender, not the goalkeeper).
+- *Not used:* the goalkeeper's position.
+
+**My xG.** For each of the 20 teams, the model is fitted on the shots conceded by the other 19 teams, and it gives the xG of each shot that this team conceded. So a team's own goals conceded play no part in the xG that measures it.
+
+**How each part is judged**, with the rules of section 6 and my xG instead of StatsBomb's. Only Juventus is tested.
+- "The weakest chances, with my xG": supported if Juventus is 1st (lowest) of the 20 teams in my xG per shot conceded. A tie for first counts as first, and we say that it is shared. Otherwise we give Juventus's rank, and this part is not supported.
+- "Goals about what my xG predicted": the replay of section 6 (10,000 replays, the same random seed), with my xG. If fewer than 5% of the replays end with as few goals as Juventus really conceded, or fewer, the goals were far fewer than my xG: the goalkeeper or luck also mattered. Otherwise the gap is within what chance can explain.
+- The results of section 6 are not replaced. If a judgement with my xG differs from the one with StatsBomb's xG, both are shown side by side, and we say that this answer depends on the xG model.
+
+**Also shown, not judged:** how well my xG predicts the league's goals, compared with StatsBomb's xG on the same shots (the log loss, where lower is better; the AUC, how often a goal has a higher xG than a shot that missed, 0.5 for guessing and 1 for perfect; and the sum of my xG against the number of goals); the coefficients of the model fitted on all the league's shots; and, for every team, my xG per shot conceded, my xG conceded per match, goals minus my xG, and their ranks.
+
+**Check: with the goalkeeper's position.** Everything above is done again with three more inputs from the freeze frame: how far in front of the goal line the goalkeeper stood, whether the goalkeeper stood inside the triangle between the ball and the two posts, and whether the frame shows no goalkeeper. This model is closer to StatsBomb's. If a judgement changes (from supported to not supported, or the other way), both results are shown, and we say that the result depends on the goalkeeper's position.
+
 ## 7. Milestones
 
-Time budget: about 10 hours per week. Extra time is used to finish **earlier**, not to add scope (M7, M8 and M9 were added by my own decisions, D29, D35 and D41).
+Time budget: about 10 hours per week. Extra time is used to finish **earlier**, not to add scope (M7, M8, M9 and M10 were added by my own decisions, D29, D35, D41 and D46).
 
 | # | Milestone | Output | Target | Status |
 |---|---|---|---|---|
@@ -187,11 +214,12 @@ Time budget: about 10 hours per week. Extra time is used to finish **earlier**, 
 | M7 | Why were the chances weak? (one level deeper) | rules fixed first (section 6b, D30); the split into "where" and "how" and the defenders in the way, for all 20 teams, with the check; at least one chart; README and one-page summaries updated | 2026-11-29 (D29) | done (2026-11-23): rules fixed first (D30); results (`results/where_how_tests.csv`, D31); chart 4 (D32); a new section of the README and both summaries updated, each still one page (D33) |
 | M8 | What is the how part made of? (two levels deeper) | rules fixed first (section 6c, D36); the how part split into headers, pressure, the last pass and the rest, for all 20 teams, with the check; at least one chart; README updated, and the one-page summaries only if they still fit (decided after the results) | 2026-12-20 (D35) | done (2026-11-27): rules fixed first (D36); results (`results/how_kinds_tests.csv`, D37); chart 5 (D38); a new section of the README, and one rewritten sentence in both summaries, each still one page (D39) |
 | M9 | Why so few shots? | rules fixed first (section 6d, D42); the gap in shots conceded split into the possession part, the entry part and the shots-per-entry part, for all 20 teams, with the check; at least one chart; README updated, and the one-page summaries only if they still fit (decided after the results) | 2026-12-20 (D41) | done (2026-12-03): rules fixed first (D42); results (`results/entries_tests.csv`, D43); chart 6 (D44); a new section of the README, and the one-page summaries unchanged: no sentence in them is wrong, and neither has room for one more line (D45) |
+| M10 | Checking the xG | rules fixed first (section 6e, D47); my own xG model, with each team's shots conceded predicted by a model fitted without them; the two judgements of section 6 that use xG made again with it, with the check; at least one chart; README updated, and the one-page summaries only if they still fit (decided after the results) | 2026-12-20 (D46) | in progress: rules fixed first (D47) |
 | — | February 2027 | no new work (freeze) | — | — |
 
 ## 8. Risks and limitations
 
-- **One season, one data provider.** xG comes from StatsBomb's model, not ours.
+- **One season, one data provider.** xG comes from StatsBomb's model, not ours. M10 checks the two answers that use it with an xG model of my own (section 6e), but its inputs still come from StatsBomb's data.
 - **Goalkeeper skill vs. luck cannot be fully separated.** xG measures the chance at the moment of the shot, not how well the shot was struck.
 - **No big gap is not proof of no luck.** If goals conceded are close to xG, it only means the gap is within what chance can explain.
 - **Possession** may explain fewer shots conceded (O2).
@@ -206,6 +234,9 @@ Time budget: about 10 hours per week. Extra time is used to finish **earlier**, 
 - **Stopped, or not tried (M9).** A low share of entries can mean that Juventus stopped the attacks, or that its opponents chose to sit back and attack less. The data cannot tell these apart.
 - **Restarts are new possessions (M9).** An attack that reaches the final third often wins a corner or a throw-in, and StatsBomb counts the restart as a new possession. So the possession part also holds a little of the defending, and the share of entries a little of the number of set pieces. The check in section 6d leaves out the possessions that started in the final third.
 - **Entries are seen through the events (M9).** A team counts as in the final third only when it has the ball there; a player who runs into it without the ball is not seen.
+- **The goalkeeper in StatsBomb's xG (M10).** League-wide, StatsBomb's xG changes with the goalkeeper's position at the moment of the shot (D47). So "the weakest chances" of section 6 may count part of the goalkeeper's positioning as weak chances, and the replay then tests only the rest of the goalkeeper's work, and luck. My xG leaves the goalkeeper's position out (section 6e). But this position is also a sign of the situation: a goalkeeper far off the line usually means a one-on-one (D36).
+- **A simple model, fitted on one season (M10).** In my xG, each input changes log(p ÷ (1 − p)) by the same amount wherever the shot is. League-wide, it predicts goals a little less well than StatsBomb's xG. It is fitted on this season's shots only, so it adds up to about this season's goals, while StatsBomb's xG adds up to fewer (D47). For the same shots, my xG is therefore a little higher on average, which makes "far fewer than my xG" a little more likely.
+- **One more test (M10).** The replay with my xG asks the question of section 6 again, with another xG, so it is one more chance that "far fewer" shows up by luck alone. If the two xG give different results, both are shown (section 6e).
 - **Data terms:** the data is provided "as is" and StatsBomb can stop the service at any time. Raw data must not be shared (see `docs/statsbomb_terms.md`).
 - **Explaining AI-written code:** each step ends with a short walk-through of the key lines, so I can explain every calculation.
 - **Time:** other commitments in January–February come first, so the MVP is small and planned for mid-December.

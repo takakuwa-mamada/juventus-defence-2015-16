@@ -680,3 +680,51 @@ Choices made by the AI assistant, listed here for my review:
 - `src/05_report.py` stops if one of the facts that the new text states in words is no longer true: for example, if either judgement changes, if one of the three parts is zero or above, if the possession part is half of the gap or more, if Napoli no longer has the lowest share of entries, or if a supported part would pass, or fail, the stricter rule in another way.
 
 **A check outside the repository.** The limitation "Restarts are new possessions" says that StatsBomb starts a new possession at every corner, throw-in and free kick. The AI assistant checked this on the raw data of the season: it holds for every one of them, and in the final third most of them follow a possession of the same team, as when an attack wins a corner. So the same limitation in PLAN.md section 8 needed no change.
+
+## D46 · 2026-12-04 · Checking the xG with my own model (M10)
+
+**What happened.** M9 was finished on 2026-12-03, before its target (D41). I had asked to carry on with the work that week, so the AI assistant offered the two options of D41 that were left.
+
+**Options**
+1. Build my own xG model, to check that the answers do not depend on StatsBomb's model (about 10–12 hours). This was option 2 of D41.
+2. No new analysis: check that the project can be run again from the start on a clean computer, and polish it (about 3–4 hours). This was option 3 of D41.
+
+**Choice:** 1, as a new milestone, M10.
+
+**Reason:** Two answers of the first question rest on StatsBomb's xG, a model that I did not build and cannot look into: "the weakest chances" and "goals about what xG predicted" (PLAN.md section 6). The first thing a reader may ask is whether that xG can be trusted. An xG model of my own, whose inputs I can name, checks both answers with the same rules. Option 2 is short, and can follow if there is time left in December.
+
+**When.** By 2026-12-20, as the AI assistant suggested: the rules first (fixed on 2026-12-04, D47), the results by 2026-12-10, a chart by 2026-12-13, and the README by 2026-12-20. January stays free for my other commitments, as in D29.
+
+## D47 · 2026-12-04 · Rules of the xG check, fixed before any result (M10)
+
+**What was looked at first**, league-wide only, with no team split out (with a script outside the repository). The season's 9,877 non-penalty shots had 858 goals, and StatsBomb's xG adds up to 826.0 for them. Logistic regressions with different inputs predicted these shots. The matches were split into 10 groups, and the shots of each group were predicted by a model fitted on the other nine, so no shot was predicted by a model that had seen its match. The log loss (lower is better) and the AUC (how often a goal has a higher xG than a shot that missed; 0.5 for guessing):
+- the league's share of goals, for every shot: 0.2952, 0.500
+- StatsBomb's xG: 0.2299, 0.827
+- the place (distance, its logarithm, and angle): 0.2561, 0.764
+- the place and the kinds (body part, direct free kick, pressure, the kind of the last pass): 0.2419, 0.799
+- these and the defenders at the moment of the shot (in the way, and the nearest): 0.2346, 0.815
+- these and the goalkeeper's position: 0.2360, 0.820
+
+On the log-odds scale, the inputs with the defenders describe 80% of the spread of StatsBomb's own xG, and 85% with the goalkeeper's position as well. So StatsBomb's xG changes with the goalkeeper's position at the moment of the shot, beyond what the place, the kinds and the defenders say. In my model, the goalkeeper's position hardly changes how well goals are predicted.
+
+**Options**
+- The inputs: the place and the kinds only · these and the defenders at the moment of the shot, without the goalkeeper's position · these and the goalkeeper's position as well.
+- The judgements made again with my xG: "the weakest chances" only · this and "goals about what xG predicted" (the replay of D17).
+
+**Choice:** The defenders at the moment of the shot, without the goalkeeper's position, with a check that adds it; and both judgements. The rules are in PLAN.md section 6e.
+
+**Reason:** The hypothesis keeps the goalkeeper apart from how the team defended (PLAN.md section 2; the goalkeeper is also left out of the defenders in the way, D30). StatsBomb's xG moves with the goalkeeper's position, so "the weakest chances" may count part of Buffon's positioning as weak chances, and the replay then tests only the rest of his work, and luck. An xG without the goalkeeper's position measures the chances apart from the goalkeeper, so the replay with it asks more fairly whether the goalkeeper or luck mattered. Leaving it out costs almost nothing league-wide (log loss 0.2346 without it, 0.2360 with it). The place and the kinds alone predict less well (0.2419), so if they disagreed with StatsBomb's xG, the reason could just be a weaker model. The check with the goalkeeper's position shows how much of a difference from StatsBomb's results comes from this input.
+
+**My expectation**, written before any result: with my xG, Juventus is still 1st (lowest) of the 20 teams in xG per shot conceded, and its goals conceded are within what chance can explain, not far fewer than my xG.
+
+Choices made by the AI assistant, listed here for my review:
+- The model is a logistic regression, fitted with numpy by Newton's method, so no new library is needed. Like the straight-line model of section 6c, it is ordinary statistics (PLAN.md section 3).
+- Each team's shots conceded get their xG from a model fitted on the other 19 teams' shots conceded: 20 models. So Juventus's own goals conceded play no part in the xG that measures Juventus. The 10 groups of matches above were only for the look before the rules.
+- The forms of the inputs: distance and its logarithm, and angle; header, a body part that is neither a foot nor the head (23 shots), direct free kick, under pressure; the five kinds of last pass of section 6c; the defenders in the way, with 3 or more counted as 3; and log(1 + the distance to the nearest defender). These forms were chosen on league-wide numbers before the rules were fixed. The 2 shots taken straight from a corner have no column of their own.
+- Each input is scaled to an average of 0 and a spread of 1 before the fit. This does not change the predictions; it only keeps Newton's method steady. The code stops if the fit does not settle.
+- In the check, the goalkeeper's position is: how far in front of the goal line the goalkeeper stood (from 0 to 40 yards); whether the goalkeeper stood inside the triangle between the ball and the two posts; and a yes-or-no column for the 2 frames that show no goalkeeper, which get the league's median distance.
+- The rules of section 6 are used as they are: 1st of 20, with a tie counted as first; the replay with 10,000 replays, the seed 2016 and 5%.
+- My xG is fitted on this season, so league-wide it adds up to about the season's 858 goals, while StatsBomb's xG adds up to 826.0. For the same shots, my xG is therefore a little higher on average, which makes "far fewer than my xG" a little more likely. This is kept, because my xG is what this season's shots predict, and it is written in PLAN.md section 8.
+- My expectation is met if both judgements with my xG are the same as with StatsBomb's xG.
+- The chart, and whether the one-page summaries show the result, are decided after the results, as in D32, D33, D39 and D45.
+- The limits that this check adds are in PLAN.md section 8.
