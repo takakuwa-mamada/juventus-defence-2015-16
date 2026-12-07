@@ -1,0 +1,34 @@
+model,input,average,standard_deviation,coefficient
+my xG,constant,,,-2.9924
+my xG,distance,20.4783,8.8223,-1.9149
+my xG,log distance,2.9114,0.4937,1.3050
+my xG,angle,23.7083,14.6541,1.0106
+my xG,header,0.1438,0.3509,-0.3200
+my xG,other body part,0.0023,0.0482,-0.0182
+my xG,direct free kick,0.0485,0.2148,0.2763
+my xG,under pressure,0.3234,0.4678,0.1300
+my xG,last pass: corner,0.0608,0.2391,-0.0800
+my xG,last pass: another set piece,0.0393,0.1943,-0.0511
+my xG,last pass: cross,0.1233,0.3288,-0.1005
+my xG,last pass: through ball,0.0276,0.1639,0.1659
+my xG,last pass: no pass,0.2775,0.4478,0.0416
+my xG,defenders in the way,0.7495,0.8652,-0.5189
+my xG,log(1 + nearest defender),1.2982,0.4880,0.4892
+my xG with the goalkeeper's position (check),constant,,,-2.9982
+my xG with the goalkeeper's position (check),distance,20.4783,8.8223,-1.6391
+my xG with the goalkeeper's position (check),log distance,2.9114,0.4937,0.9781
+my xG with the goalkeeper's position (check),angle,23.7083,14.6541,0.8963
+my xG with the goalkeeper's position (check),header,0.1438,0.3509,-0.2807
+my xG with the goalkeeper's position (check),other body part,0.0023,0.0482,-0.0207
+my xG with the goalkeeper's position (check),direct free kick,0.0485,0.2148,0.3191
+my xG with the goalkeeper's position (check),under pressure,0.3234,0.4678,0.1279
+my xG with the goalkeeper's position (check),last pass: corner,0.0608,0.2391,-0.0582
+my xG with the goalkeeper's position (check),last pass: another set piece,0.0393,0.1943,-0.0411
+my xG with the goalkeeper's position (check),last pass: cross,0.1233,0.3288,-0.0611
+my xG with the goalkeeper's position (check),last pass: through ball,0.0276,0.1639,0.1156
+my xG with the goalkeeper's position (check),last pass: no pass,0.2775,0.4478,0.0354
+my xG with the goalkeeper's position (check),defenders in the way,0.7495,0.8652,-0.4673
+my xG with the goalkeeper's position (check),log(1 + nearest defender),1.2982,0.4880,0.4451
+my xG with the goalkeeper's position (check),goalkeeper off the line,2.4843,1.7693,0.2264
+my xG with the goalkeeper's position (check),goalkeeper in the way,0.9683,0.1752,-0.0458
+my xG with the goalkeeper's position (check),no goalkeeper in the frame,0.0002,0.0142,0.0145

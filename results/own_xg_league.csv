@@ -1,0 +1,5 @@
+xg,shots,goals,xg_sum,log_loss,auc
+"the league's share of goals, for every shot",9877,858,858.0000,0.2952,0.5000
+StatsBomb's xG,9877,858,825.9758,0.2299,0.8265
+my xG,9877,858,857.5668,0.2344,0.8150
+my xG with the goalkeeper's position (check),9877,858,856.8433,0.2321,0.8211

@@ -18,6 +18,7 @@ STEPS = [
     "src/03b_where_how.py",  # the second question, where and how (PLAN.md section 6b) -> results/where_how_*.csv
     "src/03c_how_kinds.py",  # the third question, what the how part is made of (PLAN.md section 6c) -> results/how_kinds_*.csv
     "src/03d_entries.py",  # the fourth question, where the opponents' attacks stopped (PLAN.md section 6d) -> results/entries_*.csv
+    "src/03e_own_xg.py",  # the xG check, with an xG model of my own (PLAN.md section 6e) -> results/own_xg_*.csv
     "src/04_charts.py",  # the six charts -> results/charts/
     "src/05_report.py",  # the text, with every number from results/ -> README.md and docs/summary_*.md
     "src/06_pdf.py",  # the one-page summaries printed to PDF -> docs/summary_*.pdf (needs Edge or Chrome)
