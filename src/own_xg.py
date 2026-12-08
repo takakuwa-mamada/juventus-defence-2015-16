@@ -14,6 +14,7 @@ import numpy as np
 import pandas as pd
 
 import how_kinds
+import metrics
 import where_how
 
 # 3 or more defenders in the way count as 3 (D47): few shots have more, so each of them would pull the fit.
@@ -180,6 +181,48 @@ def leave_one_team_out(inputs: pd.DataFrame, goals: pd.Series, teams: pd.Series)
         if model.left_out:
             left_out[team] = model.left_out
     return xg, left_out
+
+
+def team_table(teams: pd.Series, goals, xg, matches: pd.Series) -> pd.DataFrame:
+    """Each team's shots, goals and xG conceded, the xG per shot and per match, goals minus xG, and the ranks.
+
+    teams is the team that conceded each shot, and matches the number of matches of each team. The ranks are
+    those of section 6: 1 = lowest, and teams with the same value share the best of their ranks.
+    """
+    shots = pd.DataFrame({"team": teams.to_numpy(), "goal": goals, "xg": xg})
+    grouped = shots.groupby("team")
+    # A team with no shots or no matches would get empty numbers, and no rank, without a word.
+    if set(grouped.groups) != set(matches.index):
+        raise ValueError("every team needs both shots conceded and matches")
+    table = pd.DataFrame(
+        {
+            "matches": matches,
+            "shots_conceded": grouped.size(),
+            "goals_conceded_from_shots": grouped["goal"].sum(),
+            "xg_conceded": grouped["xg"].sum(),
+        }
+    ).sort_index()
+    table.index.name = "team"
+    table["xg_per_shot_conceded"] = table["xg_conceded"] / table["shots_conceded"]
+    table["xg_conceded_per_match"] = table["xg_conceded"] / table["matches"]
+    table["goals_minus_xg"] = table["goals_conceded_from_shots"] - table["xg_conceded"]
+    for column in ["xg_per_shot_conceded", "xg_conceded_per_match", "goals_minus_xg"]:
+        table[f"rank_{column}"] = metrics.ranks_lowest_first(table[column])
+    return table
+
+
+def chance_at_or_below(xg, goals: int) -> float:
+    """The exact chance that a set of shots ends with this many goals or fewer.
+
+    Each shot becomes a goal with a chance equal to its xG, apart from the other shots, as in the
+    replays of section 6, which estimate this chance with random draws (D17). Here no random draw is
+    needed: the shots are added one at a time to the chances of 0, 1, 2, ... goals so far.
+    """
+    chances_of_goals = np.array([1.0])  # before the first shot: 0 goals for sure
+    for p in np.asarray(xg, dtype=float):
+        # After this shot, k goals = k goals before and a miss, or k - 1 goals before and a goal.
+        chances_of_goals = np.convolve(chances_of_goals, [1.0 - p, p])
+    return float(chances_of_goals[: goals + 1].sum())
 
 
 def log_loss(xg, goals) -> float:

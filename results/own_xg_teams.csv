@@ -1,0 +1,41 @@
+xg,team,matches,shots_conceded,goals_conceded_from_shots,xg_conceded,xg_per_shot_conceded,xg_conceded_per_match,goals_minus_xg,rank_xg_per_shot_conceded,rank_xg_conceded_per_match,rank_goals_minus_xg
+my xG,AC Milan,38,458,38,36.4905,0.0797,0.9603,1.5095,5,6,11
+my xG,AS Roma,38,431,32,35.7523,0.0830,0.9408,-3.7523,7,4,7
+my xG,Atalanta,38,467,41,42.3934,0.0908,1.1156,-1.3934,14,9,9
+my xG,Bologna,38,478,37,46.1937,0.0966,1.2156,-9.1937,18,13,2
+my xG,Carpi,38,506,51,44.9871,0.0889,1.1839,6.0129,13,11,17
+my xG,Chievo,38,600,41,47.4430,0.0791,1.2485,-6.4430,4,15,4
+my xG,Empoli,38,537,46,45.7348,0.0852,1.2035,0.2652,9,12,10
+my xG,Fiorentina,38,351,41,32.8942,0.0937,0.8656,8.1058,16,3,18
+my xG,Frosinone,38,769,68,65.6491,0.0854,1.7276,2.3509,10,20,12
+my xG,Genoa,38,513,44,49.7673,0.0970,1.3097,-5.7673,19,16,5
+my xG,Hellas Verona,38,522,55,52.5162,0.1006,1.3820,2.4838,20,18,13
+my xG,Inter Milan,38,470,32,43.1018,0.0917,1.1343,-11.1018,15,10,1
+my xG,Juventus,38,345,16,23.4754,0.0680,0.6178,-7.4754,1,1,3
+my xG,Lazio,38,424,46,37.6720,0.0888,0.9914,8.3280,12,8,19
+my xG,Napoli,38,343,28,25.2197,0.0735,0.6637,2.7803,2,2,14
+my xG,Palermo,38,612,56,50.8480,0.0831,1.3381,5.1520,8,17,16
+my xG,Sampdoria,38,599,53,57.2174,0.0955,1.5057,-4.2174,17,19,6
+my xG,Sassuolo,38,478,36,37.4051,0.0783,0.9843,-1.4051,3,7,8
+my xG,Torino,38,445,45,35.8990,0.0807,0.9447,9.1010,6,5,20
+my xG,Udinese,38,529,52,46.9066,0.0887,1.2344,5.0934,11,14,15
+my xG with the goalkeeper's position (check),AC Milan,38,458,38,36.3227,0.0793,0.9559,1.6773,5,6,12
+my xG with the goalkeeper's position (check),AS Roma,38,431,32,35.4528,0.0823,0.9330,-3.4528,7,4,6
+my xG with the goalkeeper's position (check),Atalanta,38,467,41,41.4451,0.0887,1.0907,-0.4451,12,9,9
+my xG with the goalkeeper's position (check),Bologna,38,478,37,46.5965,0.0975,1.2262,-9.5965,18,15,2
+my xG with the goalkeeper's position (check),Carpi,38,506,51,44.9816,0.0889,1.1837,6.0184,13,12,17
+my xG with the goalkeeper's position (check),Chievo,38,600,41,46.4686,0.0774,1.2229,-5.4686,3,14,4
+my xG with the goalkeeper's position (check),Empoli,38,537,46,45.6783,0.0851,1.2021,0.3217,9,13,10
+my xG with the goalkeeper's position (check),Fiorentina,38,351,41,34.7468,0.0990,0.9144,6.2532,19,3,18
+my xG with the goalkeeper's position (check),Frosinone,38,769,68,65.7406,0.0855,1.7300,2.2594,10,20,13
+my xG with the goalkeeper's position (check),Genoa,38,513,44,48.3554,0.0943,1.2725,-4.3554,16,16,5
+my xG with the goalkeeper's position (check),Hellas Verona,38,522,55,54.4335,0.1043,1.4325,0.5665,20,18,11
+my xG with the goalkeeper's position (check),Inter Milan,38,470,32,43.2143,0.0919,1.1372,-11.2143,14,10,1
+my xG with the goalkeeper's position (check),Juventus,38,345,16,21.8100,0.0632,0.5739,-5.8100,1,1,3
+my xG with the goalkeeper's position (check),Lazio,38,424,46,40.2866,0.0950,1.0602,5.7134,17,8,16
+my xG with the goalkeeper's position (check),Napoli,38,343,28,25.2859,0.0737,0.6654,2.7141,2,2,14
+my xG with the goalkeeper's position (check),Palermo,38,612,56,52.6817,0.0861,1.3864,3.3183,11,17,15
+my xG with the goalkeeper's position (check),Sampdoria,38,599,53,55.5895,0.0928,1.4629,-2.5895,15,19,7
+my xG with the goalkeeper's position (check),Sassuolo,38,478,36,37.2797,0.0780,0.9810,-1.2797,4,7,8
+my xG with the goalkeeper's position (check),Torino,38,445,45,36.0803,0.0811,0.9495,8.9197,6,5,20
+my xG with the goalkeeper's position (check),Udinese,38,529,52,44.3932,0.0839,1.1682,7.6068,8,11,19

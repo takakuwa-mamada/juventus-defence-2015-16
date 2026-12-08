@@ -730,3 +730,28 @@ Choices made by the AI assistant, listed here for my review:
 - The limits that this check adds are in PLAN.md section 8.
 
 **Corrected on 2026-12-04, after the league-wide tables of step 1 and before any team result (my choice, after the AI assistant found the mistake in its own look).** The look above gave 0.2360 for "these and the goalkeeper's position", but this number was wrong. Only 2 frames show no goalkeeper (1 goal, 1 miss), and the 10 groups put them in different groups. So the fit that predicted each of them saw only the other one, its yes-or-no column split goals from misses there, and each of the two shots got a very poor prediction. Without this column, the same 10 groups give 0.2325 (AUC 0.821). So the goalkeeper's position does help to predict goals, and the sentences "In my model, the goalkeeper's position hardly changes how well goals are predicted" and "Leaving it out costs almost nothing league-wide" were wrong. In the league-wide table `results/own_xg_league.csv`, the goalkeeper's position takes the log loss of my xG from 0.2344 to 0.2321, about half of the way to StatsBomb's 0.2299. Options: keep the rules and write this correction · put the goalkeeper's position into the main model, with the model without it as the check. The rules do not change: the goalkeeper's position is left out because the hypothesis keeps the goalkeeper apart from how the team defended, and the check with it is shown next to each result. The code of section 6e does not have this problem: both frames were conceded by one team, so the fit without that team leaves the column out, and every other fit sees both frames.
+
+## D48 · 2026-12-08 · The replay with my xG lands on the 5% line; choices made while coding (M10, steps 1–2)
+
+Decided after the results of step 2, before any chart or text.
+
+**What happened.** With my xG, 4.87% of the 10,000 replays end with as few goals as Juventus conceded (16), or fewer. This is under 5%, so by the rule of PLAN.md section 6e the goals were far fewer than my xG. This is not the same as with StatsBomb's xG (24.73%), so my expectation is not met. But the replays only estimate a chance that can also be worked out exactly, with no random draws: the shots are added one at a time to the chances of 0, 1, 2, ... goals. This exact chance is 5.09%, just over 5%. With 10,000 replays, the share moves around the exact chance by about 0.2 points, so with another seed about one run in three would land under 5%. (Outside the repository, 1,000,000 replays with other seeds gave 5.05%.) So the random draws of the replays decided this judgement. The replay rule of D17, proposed by the AI assistant, did not say what happens this close to the line.
+
+**Options**
+- Keep the judgement of the rule, and show the exact chance next to it.
+- Keep the judgement of the rule only.
+- Judge on the exact chance instead.
+
+**Choice:** Keep the judgement of the rule, and show the exact chance next to it. With my xG, the judgement stays "far fewer goals than xG", and my expectation stays "not met". `results/own_xg_tests.csv` shows the exact chance of every xG next to the share of the replays (StatsBomb's xG 25.13%, my xG 5.09%, the check 10.38%). A note says what would change if the exact chance were used: here, the judgement with my xG, the two comparisons of the replay, and my expectation.
+
+**Reason:** The rule was fixed before the results, so judging on the exact chance now would change a rule after seeing them (PLAN.md section 6). But leaving the exact chance out would hide that this judgement sits on the line and was decided by chance.
+
+Choices made by the AI assistant while writing the code of section 6e, listed here for my review:
+- An input with only one value in a fit (all 0, for example) cannot be told apart from the constant, so it is left out of that fit and reported. In this season this happens once: Hellas Verona conceded both shots whose frame shows no goalkeeper, so the check's fit without Hellas Verona has none of them. 03e stops if any other fit leaves an input out.
+- 03e stops if any team's non-penalty shots, goals or StatsBomb's xG conceded differ from step 3 (`results/team_metrics.csv`), or if the number of shots of each kind differs from step 3c (`results/how_kinds_league.csv`).
+- 03e also makes the two judgements with StatsBomb's xG, with the same code as with my xG, and stops if they differ from step 3 (`results/hypothesis_tests.csv`): the same rank, the same share of replays and the same words. So it has the same shots, in the same order, the same replays and the same rules as step 3. The replays with my xG use the same seed and Juventus's shots in the same order. 03e also stops if the share of the replays is more than four times their usual spread away from the exact chance, since the two would then not come from the same shots.
+- The league-wide table starts with a row that gives every shot the league's share of goals, to show how well an xG predicts with no information about the shots.
+- "Their ranks" in section 6e include goals minus xG: 1 is the team whose goals were furthest below its xG.
+- `tests/test_own_xg.py` has 12 tests whose answers were worked out by hand. Three of them were added or made stricter after a check with deliberate mistakes in a copy of the code (outside the repository).
+
+**A check outside the repository.** Everything was counted again in another way (the raw files read with Python's json module, the fits with scipy's BFGS method, the team sums with numpy, the ranks with scipy, the replays drawn one at a time), and the numbers agree to the 4 decimals of the tables.

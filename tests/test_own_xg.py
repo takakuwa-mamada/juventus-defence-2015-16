@@ -185,6 +185,12 @@ def test_impossible_inputs_stop_the_calculation():
     # Teams whose rows are not the rows of the inputs.
     with pytest.raises(ValueError):
         own_xg.leave_one_team_out(header, pd.Series([0, 1, 1, 0]), pd.Series(list("AABB"), index=[1, 2, 3, 4]))
+    # A team with shots but no matches, or with matches but no shots: its numbers would be empty.
+    # (The message is checked too: pandas would also stop later, when it ranks an empty number.)
+    with pytest.raises(ValueError, match="both shots conceded and matches"):
+        own_xg.team_table(pd.Series(list("AB")), np.array([0, 1]), np.array([0.5, 0.5]), pd.Series({"A": 2}))
+    with pytest.raises(ValueError, match="both shots conceded and matches"):
+        own_xg.team_table(pd.Series(list("AA")), np.array([0, 1]), np.array([0.5, 0.5]), pd.Series({"A": 2, "B": 2}))
 
 
 def test_log_loss_and_auc_by_hand():
@@ -196,3 +202,45 @@ def test_log_loss_and_auc_by_hand():
     assert own_xg.auc(p, goals) == pytest.approx(3.5 / 4)
     with pytest.raises(ValueError):
         own_xg.log_loss(np.array([0.0, 0.5]), np.array([0, 1]))
+
+
+def test_the_exact_chance_of_as_few_goals_or_fewer():
+    # Two shots of 0.5: no goal 1/4, one goal 1/2, two goals 1/4.
+    assert own_xg.chance_at_or_below(np.array([0.5, 0.5]), 0) == pytest.approx(0.25)
+    assert own_xg.chance_at_or_below(np.array([0.5, 0.5]), 1) == pytest.approx(0.75)
+    assert own_xg.chance_at_or_below(np.array([0.5, 0.5]), 2) == pytest.approx(1.0)
+    # A sure goal: never 0 goals. 1 goal or fewer: the other two both miss. 2 or fewer: not all three.
+    sure = np.array([0.2, 0.5, 1.0])
+    assert own_xg.chance_at_or_below(sure, 0) == pytest.approx(0.0)
+    assert own_xg.chance_at_or_below(sure, 1) == pytest.approx(0.8 * 0.5)
+    assert own_xg.chance_at_or_below(sure, 2) == pytest.approx(1 - 0.2 * 0.5)
+    # Shots with the same xG: the binomial distribution, worked out term by term.
+    by_hand = sum(math.comb(30, k) * 0.1**k * 0.9 ** (30 - k) for k in range(3))
+    assert own_xg.chance_at_or_below(np.full(30, 0.1), 2) == pytest.approx(by_hand)
+
+
+def test_each_team_gets_its_xg_and_goals_conceded_and_the_ranks():
+    # Six shots conceded by three teams, not in team order. The xG values are exact in binary,
+    # so the ties below are real ties.
+    teams = pd.Series(["A", "B", "A", "C", "B", "B"])
+    goals = np.array([1, 0, 0, 1, 0, 1])
+    xg = np.array([0.5, 0.25, 0.25, 0.375, 0.25, 0.25])
+    table = own_xg.team_table(teams, goals, xg, pd.Series({"C": 2, "A": 2, "B": 2}))
+    expected = pd.DataFrame(
+        {
+            "matches": [2, 2, 2],
+            "shots_conceded": [2, 3, 1],
+            "goals_conceded_from_shots": [1, 1, 1],
+            "xg_conceded": [0.75, 0.75, 0.375],
+            "xg_per_shot_conceded": [0.375, 0.25, 0.375],
+            "xg_conceded_per_match": [0.375, 0.375, 0.1875],
+            "goals_minus_xg": [0.25, 0.25, 0.625],
+            # 1 = lowest. Teams with the same value share the best of their ranks, so a shared
+            # first place is followed by 3rd, as in section 6.
+            "rank_xg_per_shot_conceded": [2, 1, 2],
+            "rank_xg_conceded_per_match": [2, 2, 1],
+            "rank_goals_minus_xg": [1, 1, 3],
+        },
+        index=pd.Index(["A", "B", "C"], name="team"),
+    )
+    pd.testing.assert_frame_equal(table, expected, check_dtype=False)
