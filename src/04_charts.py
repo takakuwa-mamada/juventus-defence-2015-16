@@ -1,10 +1,12 @@
-"""Step 4: draw the six charts from the results tables (PLAN.md sections 4, 6b, 6c and 6d, D21, D22, D32, D38, D44).
+"""Step 4: draw the seven charts from the results tables (PLAN.md sections 4, 6b, 6c, 6d and 6e, D21, D22, D32, D38,
+D44, D49).
 
 Run from the project root:
     .venv\\Scripts\\python src\\04_charts.py
 
 Every number on a chart is read from the tables in results/ (written by 03_metrics.py,
-03b_where_how.py, 03c_how_kinds.py and 03d_entries.py). None is typed in. The charts are written to results/charts/.
+03b_where_how.py, 03c_how_kinds.py, 03d_entries.py and 03e_own_xg.py). None is typed in. The charts are written to
+results/charts/.
 The titles were written for the current results: if a result changes, the
 script stops and asks for new titles, so a chart can never say the opposite
 of its results table.
@@ -24,6 +26,7 @@ from config import (
     FAR_FEWER_SHARE,
     LOGO_FILE,
     MOST_OF_THE_HOW_PART,
+    N_REPLAYS,
     RESULTS_DIR,
     ROOT,
     SEASON_NAME,
@@ -70,6 +73,8 @@ def main() -> int:
     # Chart 6 shows the split with all the possessions, not the check (PLAN.md section 6d).
     entries_teams = entries_teams[entries_teams["possessions_counted"] == "all"].set_index("team")
     entries_tests = pd.read_csv(RESULTS_DIR / "entries_tests.csv", encoding="utf-8")
+    own_xg_teams = pd.read_csv(RESULTS_DIR / "own_xg_teams.csv", encoding="utf-8")
+    own_xg_tests = pd.read_csv(RESULTS_DIR / "own_xg_tests.csv", encoding="utf-8")
     if not LOGO_FILE.exists():
         sys.exit(f"StatsBomb's logo is missing ({LOGO_FILE}). Run src/01_download.py first.")
     logo = mpimg.imread(LOGO_FILE)
@@ -81,6 +86,7 @@ def main() -> int:
     save(where_how_chart(where_how_teams, where_how_tests, logo), "4_where_how.png")
     save(how_kinds_chart(how_kinds_tests, logo), "5_how_kinds.png")
     save(entries_chart(entries_teams, entries_tests, logo), "6_entries.png")
+    save(own_xg_chart(table, own_xg_teams, own_xg_tests, logo), "7_own_xg.png")
     return 0
 
 
@@ -386,6 +392,86 @@ def entries_chart(teams: pd.DataFrame, tests: pd.DataFrame, logo) -> Figure:
     ax.xaxis.set_major_locator(MultipleLocator(2))  # whole shots, without a decimal point
     ax.grid(axis="x", color=GRID, linewidth=0.8)
     ax.set_xlabel("Shots conceded per match  (← fewer)", fontsize=LABEL_PT, color=INK_SECONDARY)
+    return fig
+
+
+def own_xg_chart(table: pd.DataFrame, own_teams: pd.DataFrame, own_tests: pd.DataFrame, logo) -> Figure:
+    """Chart 7: Juventus's goals against the goals expected by three xG models (PLAN.md 6e, D48, D49)."""
+    replay = "goals about what xG predicted"
+    statsbomb, check, mine = "StatsBomb's xG", "my xG with the goalkeeper's position (check)", "my xG"
+    replays = own_tests[own_tests["part"] == replay].set_index("xg")
+    # The title says "only with my xG": far fewer goals than xG with my xG, and not with the other two.
+    for model in (statsbomb, check, mine):
+        start, result = "far fewer" if model == mine else "not far fewer", replays.loc[model, "result"]
+        if not result.startswith(start):
+            sys.exit(f"The title of chart 7 was written for a result that starts with '{start}' with {model}, "
+                     f"but the result is now '{result}'. Rewrite the title in src/04_charts.py.")
+    goals = int(table.loc[TEAM, "goals_conceded_from_shots"])
+    juve = own_teams[own_teams["team"] == TEAM].set_index("xg")
+    expected = {statsbomb: float(table.loc[TEAM, "xg_conceded"])}
+    for model in (check, mine):
+        if int(juve.loc[model, "goals_conceded_from_shots"]) != goals:
+            sys.exit(f"In results/own_xg_teams.csv, {TEAM}'s goals are not those in results/team_metrics.csv.")
+        expected[model] = float(juve.loc[model, "xg_conceded"])
+    # Goals minus xG in the tests table must be the goals minus the xG conceded. Both xG numbers are rounded
+    # to 4 decimals, so a difference of up to 0.00015 is only rounding.
+    for model, xg in expected.items():
+        if abs(goals - xg - float(replays.loc[model, "value"])) > 0.00015:
+            sys.exit(f"In results/own_xg_tests.csv, goals minus xG with {model} does not match the goals and the "
+                     "xG conceded in results/team_metrics.csv and results/own_xg_teams.csv.")
+    share = replays["share_of_replays_at_or_below"].astype(float)
+    exact = replays["exact_chance_at_or_below"].astype(float)
+
+    # The title says "only just": with my xG, the replays are under the line and the exact chance is not
+    # (D48). The chart shows both with one decimal, so with one decimal they must still be on these sides.
+    def shown(value: float) -> float:  # 0.0487 -> 4.9, as the chart shows it
+        return float(f"{value:.1%}".rstrip("%"))
+
+    if not (share[mine] < FAR_FEWER_SHARE <= exact[mine]
+            and shown(share[mine]) < 100 * FAR_FEWER_SHARE <= shown(exact[mine])):
+        sys.exit("The title of chart 7 says 'only just': with my xG, the share of the replays is under the line "
+                 "and the exact chance is on or over it, also with one decimal. That is no longer so. "
+                 "Rewrite the title in src/04_charts.py.")
+
+    title = "Far fewer goals than expected? Only with my xG, and only just"
+    subtitle = (
+        f"Bars: the goals three xG models expected from the shots {TEAM} faced. Line: the {goals} they "
+        f"conceded. Far fewer: under {FAR_FEWER_SHARE:.0%} of {N_REPLAYS:,} replays of the season end with "
+        f"{goals} or fewer (rule fixed in advance)."
+    )
+    fig, ax = new_chart(title, subtitle, plot_in=3.55, left_in=SIDE_IN + 0.05, bottom_in=0.7, logo=logo)
+
+    # From the top, the model that expected the fewest goals. Each bar has its name above it and, below it,
+    # how often the replays ended with as few goals as Juventus conceded. The names and these lines use the
+    # whole width, so they stay readable on a phone. All the bars are Juventus's, so all are orange; my xG,
+    # the one the title is about, stands out in the text.
+    names = {statsbomb: "StatsBomb's xG", check: "My xG with the keeper's position", mine: "My xG"}
+    order = sorted(expected, key=expected.get)
+    rows = list(range(len(order)))
+    height = 0.34
+    ax.barh(rows, [expected[model] for model in order], height=height, color=TEAM_COLOUR, linewidth=0, zorder=3)
+    ax.axvline(goals, color=INK_SECONDARY, linewidth=1.2, zorder=4)
+    # A box in the background colour behind each text keeps the line from running through it.
+    behind = {"boxstyle": "square,pad=0.15", "facecolor": BACKGROUND, "edgecolor": "none"}
+    for row, model in enumerate(order):
+        colour, weight = (INK, "bold") if model == mine else (INK_SECONDARY, "normal")
+        ax.annotate(names[model], (0, row - height / 2), xytext=(0, 5), textcoords="offset points", ha="left",
+                    va="bottom", fontsize=LABEL_PT, color=colour, fontweight=weight, bbox=behind, zorder=5)
+        ax.annotate(f"{expected[model]:.1f}", (expected[model], row), xytext=(6, 0), textcoords="offset points",
+                    ha="left", va="center", fontsize=LABEL_PT, color=colour, fontweight=weight, zorder=5)
+        ax.annotate(f"{goals} or fewer in {share[model]:.1%} of the replays (exact chance {exact[model]:.1%})",
+                    (0, row + height / 2), xytext=(0, -5), textcoords="offset points", ha="left", va="top",
+                    fontsize=TICK_PT, color=colour, fontweight=weight, bbox=behind, zorder=5)
+    top = -0.8  # room above the first name for the line's label
+    ax.annotate(f"Actual: {goals}", (goals, top), xytext=(5, -2), textcoords="offset points", ha="left", va="top",
+                fontsize=LABEL_PT, color=INK, fontweight="bold", zorder=5)
+    ax.set_ylim(len(rows) - 0.4, top)  # the first model at the top
+    ax.set_yticks([])
+    ax.spines["left"].set_visible(False)  # the bars start at zero; the names stand where the axis would be
+    ax.set_xlim(0, max(expected.values()) * 1.15)
+    ax.xaxis.set_major_locator(MultipleLocator(5))
+    ax.grid(axis="x", color=GRID, linewidth=0.8)
+    ax.set_xlabel("Goals conceded in the season", fontsize=LABEL_PT, color=INK_SECONDARY)
     return fig
 
 

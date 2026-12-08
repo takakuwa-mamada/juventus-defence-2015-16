@@ -755,3 +755,24 @@ Choices made by the AI assistant while writing the code of section 6e, listed he
 - `tests/test_own_xg.py` has 12 tests whose answers were worked out by hand. Three of them were added or made stricter after a check with deliberate mistakes in a copy of the code (outside the repository).
 
 **A check outside the repository.** Everything was counted again in another way (the raw files read with Python's json module, the fits with scipy's BFGS method, the team sums with numpy, the ranks with scipy, the replays drawn one at a time), and the numbers agree to the 4 decimals of the tables.
+
+## D49 · 2026-12-08 · The chart of the xG check (M10, step 3)
+
+Chosen after the results, as in D21, D32, D38 and D44.
+
+**Options**
+- A. the goals Juventus conceded against three bars: the goals expected from the same shots by StatsBomb's xG, by the check (my xG with the goalkeeper's position) and by my xG, each with the share of the replays that end with as few goals, or fewer, and the exact chance (D48)
+- B. the replays with the three xG, one above the other, in the same form as chart 3
+- C. the 20 teams as dots: xG per shot conceded with StatsBomb's xG across and with my xG up
+
+**Choice:** A.
+
+**Reason:** A shows the answer at a glance: the goals expected change with the xG model, and only with my xG does the replay land on the 5% line. It can be read without knowing football or statistics. What A does not show is how the replays spread around the goals expected; chart 3 shows that for StatsBomb's xG. B shows it for all three, but the three look alike, so the differences look small, and it needs a new table. C shows that Juventus allowed the weakest chances with my xG too, but that answer did not change, and the change that matters, in the replay, is not on it.
+
+Choices made by the AI assistant, listed here for my review:
+- The chart is `results/charts/7_own_xg.png`. All three bars are Juventus's, so all are orange, as on chart 5. The row of my xG, the one the title is about, stands out in bold black text. The bars are in order of the goals expected, the fewest at the top. A line marks the goals Juventus conceded, as on chart 3.
+- Each bar has its name above it and, below it, the share of the replays and the exact chance. These lines use the whole width of the chart, so they stay readable on a phone; next to the bars, they would not fit. They are the size of the tick labels on the other charts. A box in the background colour behind each text keeps the line from running through it. The check is named "My xG with the keeper's position".
+- The title says that the goals were far fewer than expected only with my xG, and only just. The script stops if any of the three judgements of the replay changes, or if, with my xG, the share of the replays is no longer under the line while the exact chance is on or over it, as the values are and as they are shown, with one decimal.
+- The goals and StatsBomb's xG conceded are read from `results/team_metrics.csv`, my xG and the check from `results/own_xg_teams.csv`, and the shares and the exact chances from `results/own_xg_tests.csv`. The script stops if the goals differ between the two team tables, or if goals minus xG in `results/own_xg_tests.csv` does not match them beyond rounding.
+- The judgement of the weakest chances is not on the chart: it is the same with all three xG. The README gives it.
+- Checked outside the repository: the chart was drawn from tables changed in memory in 16 ways. The 12 that would make the chart wrong stopped it; the 4 that would not (a difference of rounding only, another order of the bars, an exact chance of exactly 5%, values still on their two sides of the line) drew it. It also reads at 309 pixels wide, as GitHub shows it on a phone (D27).
