@@ -43,6 +43,14 @@ LAST_PASS_KINDS = ["corner", "another set piece", "cross", "through ball", "no p
 # The possession part is shown, not judged (D42).
 ENTRIES_PARTS = ["possession part", "entry part", "shots-per-entry part"]
 ENTRIES_JUDGED_PARTS = ["entries", "shots per entry"]
+# The xG check (PLAN.md section 6e): the name of each xG in its tables (src/03e_own_xg.py).
+LEAGUE_SHARE_XG = "the league's share of goals, for every shot"
+STATSBOMB_XG = "StatsBomb's xG"
+MY_XG = "my xG"
+CHECK_XG = "my xG with the goalkeeper's position (check)"
+# Its one new test, with my xG (PLAN.md section 8). The rows with StatsBomb's xG are the results of section 6, the
+# rows of the check are not tests of their own, and the weakest chances are judged by their rank, not at 5%.
+OWN_XG_TESTS = ["goals about what xG predicted"]
 
 
 def main() -> int:
@@ -61,16 +69,22 @@ def main() -> int:
     entries_teams = entries_teams[entries_teams["possessions_counted"] == "all"].set_index("team")
     entries_tests = read("entries_tests.csv")
     entries_league = read("entries_league.csv").set_index("possessions_counted").loc["all"]
+    # The xG check: a row for each xG.
+    own_xg_tests = read("own_xg_tests.csv")
+    own_xg_teams = read("own_xg_teams.csv")
+    own_xg_league = read("own_xg_league.csv").set_index("xg")
 
     check_results(table, tests, checks)
     check_where_how(where_how_tests)
     check_how_kinds(how_kinds_teams, how_kinds_tests, how_kinds_league)
     check_entries(entries_teams, entries_tests, table)
-    check_later_tests(where_how_tests, how_kinds_tests, entries_tests)
+    check_own_xg(own_xg_tests, own_xg_teams, own_xg_league, table)
+    check_later_tests(where_how_tests, how_kinds_tests, entries_tests, own_xg_tests)
     values = values_for_text(table, tests, replays, checks, manifest)
     values.update(where_how_values(where_how_teams, where_how_tests))
     values.update(how_kinds_values(how_kinds_teams, how_kinds_tests, how_kinds_league))
     values.update(entries_values(entries_teams, entries_tests, entries_league, table))
+    values.update(own_xg_values(own_xg_tests, own_xg_teams, own_xg_league, table))
     values.update(later_tests_values())
 
     # Fill every template first, and write the files only if all of them are fine.
@@ -270,24 +284,59 @@ def check_entries(teams: pd.DataFrame, tests: pd.DataFrame, table: pd.DataFrame)
             sys.exit(f"The text in templates/ says: {fact}. The results no longer show this. Rewrite the text.")
 
 
-def check_later_tests(where_how_tests: pd.DataFrame, how_kinds_tests: pd.DataFrame, entries_tests: pd.DataFrame) -> None:
-    """Stop if the limitation on the tests of the second to fourth questions (PLAN.md section 8) no longer describes
-    the results: the supported parts are where, how, the share of entries and the shots per entry, and all of them
-    but the last would pass a stricter rule that allows for all these tests."""
-    judged = pd.concat([
-        where_how_tests[where_how_tests["part"].isin(JUDGED_PARTS)],
-        how_kinds_tests[how_kinds_tests["part"].isin(HOW_KINDS_JUDGED_PARTS)],
-        entries_tests[entries_tests["part"].isin(ENTRIES_JUDGED_PARTS)],
-    ])
-    supported = judged[judged["result"].str.startswith("supported")]
-    passes_stricter_rule = supported["share_of_random_sets"] < SUPPORTED_SHARE / n_later_tests()
+def check_own_xg(tests: pd.DataFrame, teams: pd.DataFrame, league: pd.DataFrame, table: pd.DataFrame) -> None:
+    """Stop if a result of the xG check (PLAN.md section 6e) is not the one that the text was written for."""
+    for xg in [STATSBOMB_XG, MY_XG, CHECK_XG]:
+        expect(tests, "weakest chances", "supported", xg)
+    expect(tests, "goals about what xG predicted", "not far fewer", STATSBOMB_XG)
+    expect(tests, "goals about what xG predicted", "far fewer", MY_XG)
+    expect(tests, "goals about what xG predicted", "not far fewer", CHECK_XG)
+    expect(tests, "my expectation", "not met")
+    replay = tests[tests["part"] == "goals about what xG predicted"].set_index("xg")
+    share = replay["share_of_replays_at_or_below"]
+    exact = replay["exact_chance_at_or_below"]
+    expectation = tests[tests["part"] == "my expectation"].iloc[0]
+    log_loss = league["log_loss"]
+    xg_sum = league["xg_sum"]
+    goals = league.loc[MY_XG, "goals"]
+    juve = teams[teams["team"] == TEAM].set_index("xg")
+    further = further_below_own_xg(teams)
+
+    def shown(value: float) -> float:
+        """A share as the text shows it: a percent with one decimal."""
+        return float(f"{100 * value:.1f}")
+
     facts = {
-        "each judged part is one test": len(judged) == n_later_tests(),
-        "the supported parts are where, how, the share of entries and the shots per entry": (
-            set(supported["part"]) == {"where", "how", "entries", "shots per entry"}
+        # "Far fewer, but only just".
+        "the replays with my xG are under the line, but by less than a tenth of it": (
+            0.9 * FAR_FEWER_SHARE <= share[MY_XG] < FAR_FEWER_SHARE
         ),
-        "all of them but the shots per entry would pass the stricter rule": (
-            set(supported.loc[passes_stricter_rule, "part"]) == {"where", "how", "entries"}
+        "the exact chance that these replays estimate is on or over the line": exact[MY_XG] >= FAR_FEWER_SHARE,
+        "as the text shows them, the replays are under the line and the exact chance is on or over it": (
+            shown(share[MY_XG]) < 100 * FAR_FEWER_SHARE <= shown(exact[MY_XG])
+        ),
+        "in the check, the exact chance is also on or over the line": exact[CHECK_XG] >= FAR_FEWER_SHARE,
+        "with the exact chances, my expectation would have been met (shown, not judged)": (
+            ": met (shown, not judged)" in expectation["note"]
+        ),
+        # How well my xG predicts the league's goals, and what it adds up to.
+        "my xG predicts a little less well than StatsBomb's: a higher log loss, but by under a tenth of the way "
+        "from StatsBomb's to that of the league's share for every shot": (
+            log_loss[STATSBOMB_XG] < log_loss[MY_XG]
+            and log_loss[MY_XG] - log_loss[STATSBOMB_XG] < (log_loss[LEAGUE_SHARE_XG] - log_loss[STATSBOMB_XG]) / 10
+        ),
+        "and a lower AUC": league.loc[MY_XG, "auc"] < league.loc[STATSBOMB_XG, "auc"],
+        "every xG is for the same shots and goals": league["shots"].nunique() == 1 and league["goals"].nunique() == 1,
+        "my xG adds up to about the goals (within 1% of them)": abs(xg_sum[MY_XG] - goals) < 0.01 * goals,
+        "for the same shots, my xG is a little higher than StatsBomb's (by under a tenth), which adds up to fewer "
+        "than the goals": xg_sum[STATSBOMB_XG] < goals and xg_sum[STATSBOMB_XG] < xg_sum[MY_XG] < 1.1 * xg_sum[STATSBOMB_XG],
+        # Juventus.
+        "for Juventus, the goalkeeper's position lowers my xG, and StatsBomb's xG is lower still": (
+            table.loc[TEAM, "xg_conceded"] < juve.loc[CHECK_XG, "xg_conceded"] < juve.loc[MY_XG, "xg_conceded"]
+        ),
+        "Juventus conceded fewer goals than my xG": juve.loc[MY_XG, "goals_minus_xg"] < 0,
+        "the teams named as further below my xG are all the teams ranked above Juventus, and there is at least one": (
+            1 <= len(further) == juve.loc[MY_XG, "rank_goals_minus_xg"] - 1
         ),
     }
     for fact, holds in facts.items():
@@ -295,9 +344,49 @@ def check_later_tests(where_how_tests: pd.DataFrame, how_kinds_tests: pd.DataFra
             sys.exit(f"The text in templates/ says: {fact}. The results no longer show this. Rewrite the text.")
 
 
-def expect(tests: pd.DataFrame, part: str, start: str) -> None:
-    """Stop if the result of a part of the hypothesis does not start as the text expects."""
-    results = tests.loc[tests["part"] == part, "result"].unique()
+def check_later_tests(where_how_tests: pd.DataFrame, how_kinds_tests: pd.DataFrame, entries_tests: pd.DataFrame,
+                      own_xg_tests: pd.DataFrame) -> None:
+    """Stop if the limitation on the later tests (PLAN.md section 8) no longer describes the results. They are the
+    tests of the second to fourth questions and the replay with my xG; the positive results are where, how, the
+    share of entries, the shots per entry and the far fewer goals than my xG; and only the first three would pass
+    a stricter rule that allows for all these tests."""
+    judged = pd.concat([
+        where_how_tests[where_how_tests["part"].isin(JUDGED_PARTS)],
+        how_kinds_tests[how_kinds_tests["part"].isin(HOW_KINDS_JUDGED_PARTS)],
+        entries_tests[entries_tests["part"].isin(ENTRIES_JUDGED_PARTS)],
+    ])
+    replays = own_xg_tests[own_xg_tests["part"].isin(OWN_XG_TESTS) & (own_xg_tests["xg"] == MY_XG)]
+    # The share that each test is judged on: of the random sets, or of the replays.
+    judged = pd.concat([
+        judged.assign(share=judged["share_of_random_sets"]),
+        replays.assign(share=replays["share_of_replays_at_or_below"]),
+    ])
+    positive = judged[judged["result"].str.startswith(("supported", "far fewer"))]
+    passes_stricter_rule = positive["share"] < SUPPORTED_SHARE / n_later_tests()
+    facts = {
+        "each judged part is one test, and so is the replay with my xG": len(judged) == n_later_tests(),
+        "the replay is judged at the same share as the other tests": FAR_FEWER_SHARE == SUPPORTED_SHARE,
+        "the positive results are where, how, the share of entries, the shots per entry and the far fewer goals "
+        "than my xG": (
+            set(positive["part"]) == {"where", "how", "entries", "shots per entry", "goals about what xG predicted"}
+        ),
+        "only where, how and the share of entries would pass the stricter rule": (
+            set(positive.loc[passes_stricter_rule, "part"]) == {"where", "how", "entries"}
+        ),
+    }
+    for fact, holds in facts.items():
+        if not holds:
+            sys.exit(f"The text in templates/ says: {fact}. The results no longer show this. Rewrite the text.")
+
+
+def expect(tests: pd.DataFrame, part: str, start: str, xg: str | None = None) -> None:
+    """Stop if the result of a part of the hypothesis does not start as the text expects. The tables of the xG
+    check have a row for each xG: xg says which one."""
+    rows = tests[tests["part"] == part]
+    if xg is not None:
+        rows = rows[rows["xg"] == xg]
+        part = f"{part}' with '{xg}"
+    results = rows["result"].unique()
     if len(results) != 1 or not results[0].startswith(start):
         sys.exit(
             f"The text in templates/ was written for a result that starts with '{start}' in '{part}', "
@@ -489,10 +578,44 @@ def entries_values(teams: pd.DataFrame, tests: pd.DataFrame, league: pd.Series, 
     }
 
 
+def own_xg_values(tests: pd.DataFrame, teams: pd.DataFrame, league: pd.DataFrame, table: pd.DataFrame) -> dict[str, str]:
+    """The values of the xG check (PLAN.md section 6e), already written as text."""
+    weakest = tests[tests["part"] == "weakest chances"].set_index("xg")
+    replay = tests[tests["part"] == "goals about what xG predicted"].set_index("xg")
+    juve = teams[teams["team"] == TEAM].set_index("xg")
+    return {
+        # Each team's shots conceded get my xG from a model fitted on the other teams' shots.
+        "n_other_teams": str(len(table) - 1),
+        # How well each xG predicts the league's goals, and what it adds up to.
+        "own_auc_pct": f"{league.loc[MY_XG, 'auc']:.1%}",
+        "sb_auc_pct": f"{league.loc[STATSBOMB_XG, 'auc']:.1%}",
+        "own_log_loss": f"{league.loc[MY_XG, 'log_loss']:.4f}",
+        "sb_log_loss": f"{league.loc[STATSBOMB_XG, 'log_loss']:.4f}",
+        "base_log_loss": f"{league.loc[LEAGUE_SHARE_XG, 'log_loss']:.4f}",
+        "own_xg_sum": f"{league.loc[MY_XG, 'xg_sum']:.1f}",
+        "sb_xg_sum": f"{league.loc[STATSBOMB_XG, 'xg_sum']:.1f}",
+        "league_goals": str(int(league.loc[MY_XG, "goals"])),
+        # The weakest chances, with my xG and in the check.
+        "own_juve_xg_per_shot_pct": f"{weakest.loc[MY_XG, 'value']:.1%}",
+        "check_juve_xg_per_shot_pct": f"{weakest.loc[CHECK_XG, 'value']:.1%}",
+        # Goals about what xG predicted: the replays, and the exact chance that they estimate (shown, not judged).
+        "own_juve_xg": f"{juve.loc[MY_XG, 'xg_conceded']:.1f}",
+        "own_replay_share": f"{replay.loc[MY_XG, 'share_of_replays_at_or_below']:.1%}",
+        "own_exact_chance": f"{replay.loc[MY_XG, 'exact_chance_at_or_below']:.1%}",
+        "check_replay_share": f"{replay.loc[CHECK_XG, 'share_of_replays_at_or_below']:.1%}",
+        "check_exact_chance": f"{replay.loc[CHECK_XG, 'exact_chance_at_or_below']:.1%}",
+        # Goals minus my xG (shown, not judged).
+        "own_goals_below_xg": f"{-juve.loc[MY_XG, 'goals_minus_xg']:.1f}",
+        "own_gap_rank": ordinal(int(juve.loc[MY_XG, "rank_goals_minus_xg"])),
+        "further_below_own_xg_teams": and_list(further_below_own_xg(teams)),
+    }
+
+
 def later_tests_values() -> dict[str, str]:
-    """The tests that the second, third and fourth questions added (PLAN.md section 8); the most that the chance
-    of at least one of them being supported by luck alone can be, without assuming that they are independent;
-    and a stricter rule that allows for all of them: the share for one test, divided by the number of tests."""
+    """The tests that the second, third and fourth questions and the replay with my xG added (PLAN.md section 8);
+    the most that the chance of at least one of them being positive by luck alone can be, without assuming that
+    they are independent; and a stricter rule that allows for all of them: the share for one test, divided by the
+    number of tests."""
     n_later = n_later_tests()
     return {
         "n_tests_second": str(len(JUDGED_PARTS)),
@@ -505,8 +628,8 @@ def later_tests_values() -> dict[str, str]:
 
 
 def n_later_tests() -> int:
-    """One test for each judged part of the second, third and fourth questions."""
-    return len(JUDGED_PARTS) + len(HOW_KINDS_JUDGED_PARTS) + len(ENTRIES_JUDGED_PARTS)
+    """One test for each judged part of the second, third and fourth questions, and the replay with my xG."""
+    return len(JUDGED_PARTS) + len(HOW_KINDS_JUDGED_PARTS) + len(ENTRIES_JUDGED_PARTS) + len(OWN_XG_TESTS)
 
 
 def lower_share_of_entries(teams: pd.DataFrame) -> list[str]:
@@ -514,6 +637,13 @@ def lower_share_of_entries(teams: pd.DataFrame) -> list[str]:
     lowest first."""
     lower = teams[teams["share_of_entries"] < teams.loc[TEAM, "share_of_entries"]]
     return lower.sort_values("share_of_entries", kind="stable").index.tolist()
+
+
+def further_below_own_xg(teams: pd.DataFrame) -> list[str]:
+    """The teams whose goals conceded were further below my xG than Juventus's, furthest first."""
+    mine = teams[teams["xg"] == MY_XG].set_index("team")
+    further = mine[mine["goals_minus_xg"] < mine.loc[TEAM, "goals_minus_xg"]]
+    return further.sort_values("goals_minus_xg", kind="stable").index.tolist()
 
 
 def and_list(names: list[str]) -> str:
