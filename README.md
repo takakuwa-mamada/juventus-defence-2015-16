@@ -165,6 +165,8 @@ py -3.12 -m venv .venv
 
 `run_all.py` runs the steps in [`src/`](src/) in order: it downloads 382 files from one fixed version (commit) of StatsBomb's open data, checks them, calculates the measures, draws the charts, writes this README and the one-page summaries, and prints the summaries to PDF. The last step needs Microsoft Edge or Google Chrome; without them, it is skipped. A second run gives exactly the same tables, charts and text, byte for byte, and leaves the PDFs as they are. The tests of the key calculations: `.venv\Scripts\python -m pytest`.
 
+This was also checked from a clean start, on Windows ([DECISIONS.md](DECISIONS.md#d51--2026-12-09--a-rerun-from-a-clean-start-and-two-gaps-fixed-m11)): in a fresh clone, with a new virtual environment that has only `requirements.txt` and a new download of the data, every table, chart and text came out the same as in this repository, byte for byte, the PDFs were left as they are, and `git status` showed no change.
+
 ## How this was built
 
 The code was written with an AI coding assistant (Claude Code). The question, hypothesis, data checks, chart choices and interpretation are mine. Every decision is logged in [DECISIONS.md](DECISIONS.md), with the options I considered and the reason for my choice.

@@ -42,12 +42,13 @@ Question → Hypothesis → Verification with data → Implication.
 - 3 charts: one message each, the title states the finding, labelled axes with units, readable on a phone. Chart text is in English; the Japanese summary uses the same charts (proposal). Chosen in D21: (1) how many chances each team allowed and how good they were, (2) goals minus xG for all 20 teams, (3) the replays of Juventus's season. Each chart carries the StatsBomb logo (D22). Written to `results/charts/`.
 - `README.md` (English): the story, the charts, data checks, limitations, how to rerun, how this was built (AI note, see D7), and data credit to StatsBomb with their logo. Written by `src/05_report.py` from a template in `templates/`, with every number filled in from `results/` (D23).
 - One-page summary in English and Japanese (`docs/summary_en.md`, `docs/summary_ja.md`; Markdown, also exported as PDF). Written the same way as the README (D23), and printed to one A4 page each by `src/06_pdf.py` (D25). Since D40, the Japanese summary puts the answer first and is no longer a translation of the English one.
-- Reproducible: `requirements.txt`, a fixed random seed, the original data files cached locally (**not** committed to git) with a fingerprint of each file, so anyone can check that they have the same data (D12).
+- Reproducible: `requirements.txt` with the exact version of every library, also of those that the others need (D51), a fixed random seed, the original data files cached locally (**not** committed to git) with a fingerprint of each file, so anyone can check that they have the same data (D12).
 - A few small automatic tests for the key calculations (D11).
 - M7 (D29): the results of section 6b in `results/`, at least one more chart (chosen after the results, as in D21), and the README and the one-page summaries updated. Each summary must still fit on one page.
 - M8 (D35): the results of section 6c in `results/`, at least one more chart (chosen after the results, as in D21), and the README updated. Whether the one-page summaries show the new result is decided after the results, as in D33, because each summary must still fit on one page.
 - M9 (D41): the results of section 6d in `results/`, at least one more chart (chosen after the results, as in D21), and the README updated. Whether the one-page summaries show the new result is decided after the results, as for M8.
 - M10 (D46): the results of section 6e in `results/`, at least one more chart (chosen after the results, as in D21), and the README updated. Whether the one-page summaries show the new result is decided after the results, as for M8 and M9.
+- M11 (D51): a rerun from a clean start, from a fresh clone of the public repository, with every file that `run_all.py` writes compared with the repository, byte for byte. Any gap that it finds is fixed, and the check is written into the README.
 
 ## 5. Data checks (confirmed on 2026-11-18, D13)
 
@@ -200,7 +201,7 @@ These rules were fixed before any number of this section was calculated for any 
 
 ## 7. Milestones
 
-Time budget: about 10 hours per week. Extra time is used to finish **earlier**, not to add scope (M7, M8, M9 and M10 were added by my own decisions, D29, D35, D41 and D46).
+Time budget: about 10 hours per week. Extra time is used to finish **earlier**, not to add scope (M7, M8, M9, M10 and M11 were added by my own decisions, D29, D35, D41, D46 and D51).
 
 | # | Milestone | Output | Target | Status |
 |---|---|---|---|---|
@@ -215,6 +216,7 @@ Time budget: about 10 hours per week. Extra time is used to finish **earlier**, 
 | M8 | What is the how part made of? (two levels deeper) | rules fixed first (section 6c, D36); the how part split into headers, pressure, the last pass and the rest, for all 20 teams, with the check; at least one chart; README updated, and the one-page summaries only if they still fit (decided after the results) | 2026-12-20 (D35) | done (2026-11-27): rules fixed first (D36); results (`results/how_kinds_tests.csv`, D37); chart 5 (D38); a new section of the README, and one rewritten sentence in both summaries, each still one page (D39) |
 | M9 | Why so few shots? | rules fixed first (section 6d, D42); the gap in shots conceded split into the possession part, the entry part and the shots-per-entry part, for all 20 teams, with the check; at least one chart; README updated, and the one-page summaries only if they still fit (decided after the results) | 2026-12-20 (D41) | done (2026-12-03): rules fixed first (D42); results (`results/entries_tests.csv`, D43); chart 6 (D44); a new section of the README, and the one-page summaries unchanged: no sentence in them is wrong, and neither has room for one more line (D45) |
 | M10 | Checking the xG | rules fixed first (section 6e, D47); my own xG model, with each team's shots conceded predicted by a model fitted without them; the two judgements of section 6 that use xG made again with it, with the check; at least one chart; README updated, and the one-page summaries only if they still fit (decided after the results) | 2026-12-20 (D46) | done (2026-12-09): rules fixed first (D47); results (`results/own_xg_tests.csv`, D48); chart 7 (D49); a new section of the README, and the result with my xG in the point on the goals of the one-page summaries (D50) |
+| M11 | A rerun from a clean start | the public repository cloned into a new folder, with a new virtual environment and a new download of the data; every file that `run_all.py` writes compared with the repository, byte for byte (option 2 of D46) | 2026-12-20 (D46) | done (2026-12-09): all 30 files the same; two gaps found and fixed, the versions of the libraries that the others need, and line endings on Windows (D51) |
 | — | February 2027 | no new work (freeze) | — | — |
 
 ## 8. Risks and limitations
@@ -237,6 +239,7 @@ Time budget: about 10 hours per week. Extra time is used to finish **earlier**, 
 - **The goalkeeper in StatsBomb's xG (M10).** League-wide, StatsBomb's xG changes with the goalkeeper's position at the moment of the shot (D47). So "the weakest chances" of section 6 may count part of the goalkeeper's positioning as weak chances, and the replay then tests only the rest of the goalkeeper's work, and luck. My xG leaves the goalkeeper's position out (section 6e). But this position is also a sign of the situation: a goalkeeper far off the line usually means a one-on-one (D36).
 - **A simple model, fitted on one season (M10).** In my xG, each input changes log(p ÷ (1 − p)) by the same amount wherever the shot is. League-wide, it predicts goals a little less well than StatsBomb's xG. It is fitted on this season's shots only, so it adds up to about this season's goals, while StatsBomb's xG adds up to fewer (D47). For the same shots, my xG is therefore a little higher on average, which makes "far fewer than my xG" a little more likely.
 - **One more test (M10).** The replay with my xG asks the question of section 6 again, with another xG, so it is one more chance that "far fewer" shows up by luck alone. If the two xG give different results, both are shown (section 6e).
+- **Checked on one computer (M11).** The rerun from a clean start was checked on Windows, on the computer where the project was built. On another computer, the PDFs depend on its browser and fonts, and the last digits of a number or the drawing of a chart could also come out differently, so some files might not be the same byte for byte (D51).
 - **Data terms:** the data is provided "as is" and StatsBomb can stop the service at any time. Raw data must not be shared (see `docs/statsbomb_terms.md`).
 - **Explaining AI-written code:** each step ends with a short walk-through of the key lines, so I can explain every calculation.
 - **Time:** other commitments in January–February come first, so the MVP is small and planned for mid-December.

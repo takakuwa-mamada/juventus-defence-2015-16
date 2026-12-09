@@ -1,0 +1,7 @@
+# Line endings: LF on every computer (D51). The scripts write LF, so after a rerun git sees no change.
+# Without this file, git for Windows checks text files out with CRLF, and "git status" then lists
+# every table and text that a rerun writes again, even when they are the same as before.
+* text=auto eol=lf
+# Pictures and PDFs are never text.
+*.png binary
+*.pdf binary
