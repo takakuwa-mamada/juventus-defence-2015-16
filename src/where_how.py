@@ -82,6 +82,30 @@ def place_zones(distance: pd.Series, angle: pd.Series, n_distance: int, n_angle:
     return (n_angle * distance_group + angle_group).astype(int)
 
 
+def distance_group_table(distance: pd.Series, zones: pd.Series, is_team: pd.Series, n_angle: int) -> pd.DataFrame:
+    """One row per distance group of the zones (chart 8, D53): where it is, and how many of the league's shots
+    and of one team's shots it holds, also as a share of all of them.
+
+    The distance group of a zone is the zone divided by n_angle (see place_zones). The league is every shot,
+    the team's included.
+    """
+    group = (zones // n_angle).rename("distance_group")
+    by_group = distance.groupby(group)
+    table = pd.DataFrame(
+        {
+            "distance_from": by_group.min(),
+            "distance_to": by_group.max(),
+            "league_shots": by_group.size(),
+            # Every group has shots of the league, so a group with none of the team's gets a 0 here.
+            "team_shots": is_team.astype(int).groupby(group).sum(),
+        }
+    )
+    table["league_share"] = table["league_shots"] / table["league_shots"].sum()
+    table["team_share"] = table["team_shots"] / table["team_shots"].sum()
+    columns = ["distance_from", "distance_to", "league_shots", "league_share", "team_shots", "team_share"]
+    return table[columns].reset_index()
+
+
 def zone_average(values: pd.Series, zones: pd.Series) -> pd.Series:
     """For each shot, the average of the values of all the shots in its zone: the "expected" value of section 6b."""
     return values.groupby(zones).transform("mean")

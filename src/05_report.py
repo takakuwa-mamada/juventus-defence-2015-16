@@ -61,6 +61,7 @@ def main() -> int:
     manifest = read("data_manifest.csv")
     where_how_teams = read("where_how_teams.csv").set_index("team")
     where_how_tests = read("where_how_tests.csv")
+    where_how_distances = read("where_how_distances.csv")
     how_kinds_teams = read("how_kinds_teams.csv").set_index("team")
     how_kinds_tests = read("how_kinds_tests.csv")
     how_kinds_league = read("how_kinds_league.csv").set_index("kind")
@@ -76,12 +77,14 @@ def main() -> int:
 
     check_results(table, tests, checks)
     check_where_how(where_how_tests)
+    check_shot_distance(where_how_tests, where_how_distances)
     check_how_kinds(how_kinds_teams, how_kinds_tests, how_kinds_league)
     check_entries(entries_teams, entries_tests, table)
     check_own_xg(own_xg_tests, own_xg_teams, own_xg_league, table)
     check_later_tests(where_how_tests, how_kinds_tests, entries_tests, own_xg_tests)
     values = values_for_text(table, tests, replays, checks, manifest)
     values.update(where_how_values(where_how_teams, where_how_tests))
+    values.update(shot_distance_values(where_how_tests, where_how_distances))
     values.update(how_kinds_values(how_kinds_teams, how_kinds_tests, how_kinds_league))
     values.update(entries_values(entries_teams, entries_tests, entries_league, table))
     values.update(own_xg_values(own_xg_tests, own_xg_teams, own_xg_league, table))
@@ -163,6 +166,29 @@ def check_where_how(tests: pd.DataFrame) -> None:
         "the where part and the how part are each about half of the gap (40% to 60%)": all(
             0.4 <= part.loc[name, "value"] / part.loc["gap", "value"] <= 0.6 for name in ("where", "how")
         ),
+    }
+    for fact, holds in facts.items():
+        if not holds:
+            sys.exit(f"The text in templates/ says: {fact}. The results no longer show this. Rewrite the text.")
+
+
+def check_shot_distance(tests: pd.DataFrame, distances: pd.DataFrame) -> None:
+    """Stop if a fact about how far from the goal the shots were taken (chart 8, D53; shown, not judged) is no
+    longer true."""
+    part = tests.set_index("part")
+    each_share = 1 / len(distances)
+    facts = {
+        "on average, the shots against Juventus were taken farther from the goal than the league's":
+            part.loc["shot distance", "value"] > part.loc["league shot distance", "value"],
+        "they were the farthest of the teams": part.loc["shot distance", "rank_of_20"] == 1,
+        # Ties at the edge of a group can move a few shots: up to 0.05 percentage points is still the same share.
+        "each ring holds the same share of the league's shots": (
+            (distances["league_share"] - each_share).abs().max() <= 0.0005
+        ),
+        "only a small share of them came from the nearest ring (less than the league's)":
+            distances["team_share"].iloc[0] < each_share,
+        "more of them came from the farthest ring than the league's share":
+            distances["team_share"].iloc[-1] > each_share,
     }
     for fact, holds in facts.items():
         if not holds:
@@ -489,6 +515,21 @@ def where_how_values(teams: pd.DataFrame, tests: pd.DataFrame) -> dict[str, str]
         "n_random_sets_ja": japanese_count(N_RANDOM_SETS),
         "supported_pct": f"{SUPPORTED_SHARE:.0%}",
         "min_players_in_frame": str(MIN_PLAYERS_IN_FRAME),
+    }
+
+
+def shot_distance_values(tests: pd.DataFrame, distances: pd.DataFrame) -> dict[str, str]:
+    """How far from the goal the shots were taken (chart 8, D53; shown, not judged), already written as text."""
+    part = tests.set_index("part")
+    return {
+        "juve_shot_distance": f"{part.loc['shot distance', 'value']:.1f}",
+        "league_shot_distance": f"{part.loc['league shot distance', 'value']:.1f}",
+        "ring_league_share": f"{1 / len(distances):.0%}",
+        # The rings, from the nearest to the farthest. The edges are said with "about", so they are rounded.
+        "nearest_ring_share": f"{distances['team_share'].iloc[0]:.1%}",
+        "nearest_ring_to": f"{distances['distance_to'].iloc[0]:.0f}",
+        "farthest_ring_share": f"{distances['team_share'].iloc[-1]:.1%}",
+        "farthest_ring_from": f"{distances['distance_from'].iloc[-1]:.0f}",
     }
 
 

@@ -1,5 +1,5 @@
-"""Step 4: draw the seven charts from the results tables (PLAN.md sections 4, 6b, 6c, 6d and 6e, D21, D22, D32, D38,
-D44, D49).
+"""Step 4: draw the eight charts from the results tables (PLAN.md sections 4, 6b, 6c, 6d and 6e, D21, D22, D32, D38,
+D44, D49, D53).
 
 Run from the project root:
     .venv\\Scripts\\python src\\04_charts.py
@@ -16,8 +16,11 @@ import textwrap
 
 import matplotlib
 import matplotlib.image as mpimg
+import numpy as np
 import pandas as pd
+from matplotlib.colors import LinearSegmentedColormap, Normalize, to_rgba
 from matplotlib.figure import Figure
+from matplotlib.patches import Arc, Rectangle
 from matplotlib.ticker import MaxNLocator, MultipleLocator, PercentFormatter
 
 from config import (
@@ -32,6 +35,7 @@ from config import (
     SEASON_NAME,
     TEAM,
 )
+import where_how
 
 # Colours. Juventus orange and the grey of the other teams stay distinct for
 # colour-blind readers, and both stand out from the background (checked with a
@@ -44,6 +48,19 @@ INK_SECONDARY = "#52514e"  # subtitles, axis labels and tick labels
 INK_MUTED = "#898781"  # the data credit
 GRID = "#e1e0d9"
 AXIS = "#c3c2b7"
+# Chart 8 colours a share from blue (fewer than the league) through grey (the same) to Juventus orange (more).
+# The blue is about as light as the orange, and the two stay apart for colour-blind readers (checked with a
+# palette checker on 2026-12-10). The grey in the middle has no hue, so it reads as "no difference".
+FEWER_COLOUR = "#519ced"
+NO_DIFFERENCE_COLOUR = "#efefef"
+
+# StatsBomb's pitch, in yards: 80 wide, with the goal line at x = where_how.GOAL_X (chart 8).
+PITCH_WIDTH = 80.0
+PENALTY_AREA = (18.0, 44.0)  # depth from the goal line, width
+SIX_YARD_BOX = (6.0, 20.0)
+PENALTY_SPOT = 12.0  # from the goal line
+ARC_RADIUS = 10.0  # the arc around the penalty spot
+DISTANCE_SHOWN = 40.0  # yards from the goal: almost all shots are taken closer than this
 
 # Sizes. Every chart is 6 inches wide (1,200 pixels). On a phone 375 pixels wide, GitHub shows it
 # 309 pixels wide (checked on 2026-11-18, D27). The subtitle (14 points) is then about 10 pixels high
@@ -75,6 +92,7 @@ def main() -> int:
     entries_tests = pd.read_csv(RESULTS_DIR / "entries_tests.csv", encoding="utf-8")
     own_xg_teams = pd.read_csv(RESULTS_DIR / "own_xg_teams.csv", encoding="utf-8")
     own_xg_tests = pd.read_csv(RESULTS_DIR / "own_xg_tests.csv", encoding="utf-8")
+    where_how_distances = pd.read_csv(RESULTS_DIR / "where_how_distances.csv", encoding="utf-8")
     if not LOGO_FILE.exists():
         sys.exit(f"StatsBomb's logo is missing ({LOGO_FILE}). Run src/01_download.py first.")
     logo = mpimg.imread(LOGO_FILE)
@@ -87,6 +105,7 @@ def main() -> int:
     save(how_kinds_chart(how_kinds_tests, logo), "5_how_kinds.png")
     save(entries_chart(entries_teams, entries_tests, logo), "6_entries.png")
     save(own_xg_chart(table, own_xg_teams, own_xg_tests, logo), "7_own_xg.png")
+    save(distance_chart(where_how_distances, where_how_teams, where_how_tests, logo), "8_distance.png")
     return 0
 
 
@@ -472,6 +491,106 @@ def own_xg_chart(table: pd.DataFrame, own_teams: pd.DataFrame, own_tests: pd.Dat
     ax.xaxis.set_major_locator(MultipleLocator(5))
     ax.grid(axis="x", color=GRID, linewidth=0.8)
     ax.set_xlabel("Goals conceded in the season", fontsize=LABEL_PT, color=INK_SECONDARY)
+    return fig
+
+
+def distance_chart(distances: pd.DataFrame, teams: pd.DataFrame, tests: pd.DataFrame, logo) -> Figure:
+    """Chart 8: on a pitch, the share of the shots against Juventus from each distance group of the zones, drawn as
+    rings around the goal (PLAN.md 6b, D53). Shown, not judged: the where part of chart 4 is the judged result.
+    """
+    part = tests.set_index("part")
+    team_distance = float(part.loc["shot distance", "value"])
+    league_distance = float(part.loc["league shot distance", "value"])
+    # The title says "farther from the goal", and the subtitle "the farthest of the teams".
+    if not team_distance > league_distance or part.loc["shot distance", "rank_of_20"] != 1:
+        sys.exit(f"The title of chart 8 says that the shots against {TEAM} were taken the farthest from the goal. "
+                 "Rewrite it in src/04_charts.py.")
+    if distances["team_shots"].sum() != teams.loc[TEAM, "shots_conceded"]:
+        sys.exit(f"results/where_how_distances.csv does not have all the shots against {TEAM}.")
+    # The middle of the colour scale is the league's share, the same for every ring. Ties at the edge of a group
+    # can move a few shots, so up to 0.05 percentage points from it is fine.
+    each_share = 1 / len(distances)
+    if (distances["league_share"] - each_share).abs().max() > 0.0005:
+        sys.exit("In results/where_how_distances.csv, the distance groups do not hold the same share of the league's "
+                 "shots, as chart 8 says. Rewrite it in src/04_charts.py.")
+    shares = distances["team_share"].to_numpy()
+    cuts = distances["distance_to"].to_numpy()
+    farthest_from = float(distances["distance_from"].iloc[-1])
+    # The two labels: the nearest ring's inside the six-yard box, the farthest ring's inside what is shown of it.
+    if cuts[0] <= SIX_YARD_BOX[0] or DISTANCE_SHOWN - farthest_from < 4:
+        sys.exit("A label of chart 8 would not be inside its ring. Move it in src/04_charts.py.")
+
+    # Every pixel of the pitch gets the colour of its ring: one cell per pixel of the picture, x towards the goal
+    # in the rows, y across in the columns. Ring g holds the distances above cuts[g - 1], up to cuts[g].
+    plot_w_in = WIDTH_IN - 2 * SIDE_IN
+    per_yard = plot_w_in * DPI / PITCH_WIDTH
+    goal_x, centre = where_how.GOAL_X, where_how.GOAL_CENTRE_Y
+    xs = goal_x - DISTANCE_SHOWN + (np.arange(round(DISTANCE_SHOWN * per_yard)) + 0.5) / per_yard
+    ys = (np.arange(round(PITCH_WIDTH * per_yard)) + 0.5) / per_yard
+    x, y = np.meshgrid(xs, ys, indexing="ij")
+    distance = where_how.goal_distance(x, y)
+    ring = np.searchsorted(cuts[:-1], distance, side="left")
+    limit = np.ceil(np.abs(shares - each_share).max() / 0.005) * 0.005  # up to the next half percentage point
+    cmap = LinearSegmentedColormap.from_list("fewer_more", [FEWER_COLOUR, NO_DIFFERENCE_COLOUR, TEAM_COLOUR])
+    norm = Normalize(each_share - limit, each_share + limit)
+    image = cmap(norm(shares[ring]))
+    # A gap of two pixels in the background colour between two rings. Nothing beyond the distance shown: the
+    # farthest ring has no outer edge, and in the corners of the pitch it would look far bigger than it is.
+    edge = np.zeros(ring.shape, dtype=bool)
+    edge[1:, :] |= ring[1:, :] != ring[:-1, :]
+    edge[:, 1:] |= ring[:, 1:] != ring[:, :-1]
+    edge[:-1, :] |= edge[1:, :].copy()
+    edge[:, :-1] |= edge[:, 1:].copy()
+    image[edge | (distance > DISTANCE_SHOWN)] = to_rgba(BACKGROUND)
+
+    title = f"The shots against {TEAM} were taken farther from the goal"
+    subtitle = (
+        f"Each ring holds {each_share:.0%} of the league's non-penalty shots, by distance to the goal. On average, "
+        f"the shots against {TEAM} were taken {team_distance:.1f} yards out, the farthest of the "
+        f"{len(teams)} teams (league: {league_distance:.1f})."
+    )
+    plot_in = plot_w_in * DISTANCE_SHOWN / PITCH_WIDTH
+    fig, ax = new_chart(title, subtitle, plot_in=plot_in, left_in=SIDE_IN, bottom_in=1.25, logo=logo)
+    ax.imshow(image, extent=(0, PITCH_WIDTH, goal_x - DISTANCE_SHOWN, goal_x), origin="lower",
+              interpolation="nearest", zorder=1)
+    ax.set_xlim(0, PITCH_WIDTH)
+    ax.set_ylim(goal_x - DISTANCE_SHOWN, goal_x)
+    ax.set_aspect("equal")
+    ax.axis("off")
+
+    # The pitch: the goal line, the touchlines (the pitch goes on below), the two boxes, the arc and the spot.
+    line = dict(color=INK_SECONDARY, linewidth=1.0, zorder=3, clip_on=False)
+    ax.plot([0, PITCH_WIDTH], [goal_x, goal_x], **line)
+    for side in (0, PITCH_WIDTH):
+        ax.plot([side, side], [goal_x - DISTANCE_SHOWN, goal_x], **line)
+    for depth, width in (PENALTY_AREA, SIX_YARD_BOX):
+        ax.add_patch(Rectangle((centre - width / 2, goal_x - depth), width, depth, fill=False, **line))
+    spot = goal_x - PENALTY_SPOT
+    half = np.degrees(np.arcsin((PENALTY_AREA[0] - PENALTY_SPOT) / ARC_RADIUS))  # only the arc outside the area
+    ax.add_patch(Arc((centre, spot), 2 * ARC_RADIUS, 2 * ARC_RADIUS, theta1=180 + half, theta2=360 - half, **line))
+    ax.plot([centre], [spot], marker="o", markersize=2.5, color=INK_SECONDARY, zorder=3)
+    ax.plot(list(where_how.POST_YS), [goal_x, goal_x], color=INK, linewidth=4, solid_capstyle="butt", zorder=4)
+    nearest_at = goal_x - SIX_YARD_BOX[0] / 2
+    farthest_at = goal_x - (farthest_from + DISTANCE_SHOWN) / 2
+    for share, at in ((shares[0], nearest_at), (shares[-1], farthest_at)):
+        ax.annotate(f"{share:.1%}", (centre, at), ha="center", va="center", fontsize=LABEL_PT, color=INK,
+                    fontweight="bold", zorder=5)
+
+    # The colour scale, under the pitch, with a mark every 3 percentage points from the league's share.
+    height_in = fig.get_size_inches()[1]
+    bar_side = SIDE_IN / WIDTH_IN + 0.17
+    bar_ax = fig.add_axes((bar_side, (FOOTER_IN + 0.95) / height_in, 1 - 2 * bar_side, 0.13 / height_in))
+    low, high = each_share - limit, each_share + limit
+    bar_ax.imshow(np.linspace(low, high, 256)[None, :], aspect="auto", cmap=cmap, norm=norm, extent=(low, high, 0, 1))
+    steps = int(limit // 0.03)
+    marks = [each_share + 0.03 * k for k in range(-steps, steps + 1)]
+    bar_ax.set_xticks(marks, [f"{mark:.0%}" for mark in marks])
+    bar_ax.set_yticks([])
+    bar_ax.tick_params(length=0, pad=4, labelsize=TICK_PT, labelcolor=INK_SECONDARY)
+    for spine in bar_ax.spines.values():
+        spine.set_visible(False)
+    bar_ax.set_xlabel(f"Share of the shots against {TEAM}\n(the league: {each_share:.0%} in each ring)",
+                      fontsize=LABEL_PT, color=INK_SECONDARY)
     return fig
 
 

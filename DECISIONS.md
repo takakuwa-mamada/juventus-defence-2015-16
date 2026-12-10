@@ -859,3 +859,33 @@ Choices made by the AI assistant, listed here for my review:
 - Every fact that the new text states in words was already checked by `src/05_report.py`: for example, Juventus's opponents had the fewest possessions per match; the where part and the how part are each about half of the gap; and with my xG, the replays are under the 5% line by less than a tenth of it. So there is no new check and no new value. Two comments in it now name the English summary as well.
 - The English summary says that the hypothesis and its rules were on GitHub before any result was calculated. Checked in the list of pushes that GitHub keeps for the repository: the hypothesis was in PLAN.md from the first push, and each of the five sets of rules (`ada634d`, `759899f`, `418ebda`, `46cdb96` and `18c82cc`) was pushed before the next commit, the first one that used it.
 - The room left at the bottom of each printed summary, measured as in D33: English about 2 mm (about 3 mm before), Japanese about 4 mm (as before).
+
+## D53 · 2026-12-10 · Chart 8: where the shots against Juventus were taken, on a pitch (shown, not judged)
+
+Decided on 2026-12-10, after D52, for something that makes the answer easier to see. No result changes: the chart shows where the where part of the second question (D31) comes from. It is not a new test.
+
+**Options**
+- A. a pitch, with the shots against Juventus compared with the league's in the zones of section 6b. About 6 to 8 hours. No new library: the pitch is drawn with lines in matplotlib (mplsoccer was left out in D21).
+- B. one animation: the replays of chart 3 building up, with both xG. About 5 to 7 hours. It does not play in a PDF or on a printed page.
+- C. a page where the reader picks any of the 20 teams. About 10 to 14 hours, so it would not be done by 2026-12-20.
+
+**Choice:** A.
+
+**Reason:** A shows half of the answer to why the chances were weak, the where part, as places on the pitch, which anyone can read in a few seconds. B adds movement but no new fact, and C needs more time than is left.
+
+After the first two drafts, a second choice:
+- A. the 10 distance groups of the zones, drawn as rings around the goal;
+- B. the 30 zones, as first planned.
+
+**Choice:** A. With 345 shots against Juventus, a zone holds about 11 of them on average, so most of the differences between the 30 zones are chance, and that draft looked patchy. A ring holds about three times as many. The angle groups of the zones showed no clear pattern.
+
+Choices made by the AI assistant, listed here for my review:
+- The chart is `results/charts/8_distance.png`. Each ring holds a tenth of the league's non-penalty shots, so the league's share is the same in every ring, and it is the middle of the colour scale: grey. Fewer of the shots against Juventus than that is blue, more is Juventus orange, with the same scale on both sides. The blue and the orange were checked with a palette checker: they stay apart for colour-blind readers, and they are about as light as each other.
+- The farthest ring has no outer edge, so it is drawn only up to 40 yards from the goal. Drawn to the corners of the pitch, it would look far bigger than the other rings. Its share still counts all its shots.
+- Two labels only, on the nearest and the farthest ring. The subtitle gives the average distance of the shots against Juventus and of the league's shots, and Juventus's rank.
+- The title says "farther from the goal", and the subtitle "the farthest of the 20 teams". `src/04_charts.py` and `src/05_report.py` stop if, on average, the shots against Juventus are no longer taken the farthest from the goal, or if the rings no longer hold the same share of the league's shots.
+- The distance is from the centre of the goal, as for the zones (section 6b).
+- New in `results/`: `where_how_distances.csv` (the 10 rings, with the league's and Juventus's shots and shares), two columns in `where_how_teams.csv` (the average distance of the shots that each team conceded, and its rank, 1 = the farthest) and two rows at the end of `where_how_tests.csv` (the league's average distance and Juventus's). All are shown, not judged. Every other number in these tables is the same as before.
+- Two new tests, for the table of the rings (D11).
+- In the README: a new paragraph and chart 8, after chart 4. Not in the one-page summaries: neither has room for it (D52), and they already say that half of it was where the shots came from.
+- Checked outside the repository: from StatsBomb's raw files, with plain Python and none of the project's code, the average distance of the shots conceded by each of the 20 teams, and the shots of the league and of Juventus in each ring, are the same as in the tables. With the 10 distance groups alone, without the angle, the where part is almost the same as with the 30 zones: it comes almost all from the distance.

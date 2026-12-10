@@ -49,7 +49,11 @@ For each shot, StatsBomb's data also gives the position of the players in view a
 
 ![From the league's xG per shot to Juventus's, in two steps: where and how](results/charts/4_where_how.png)
 
-All the results: [`results/where_how_tests.csv`](results/where_how_tests.csv) (the tests), [`results/where_how_teams.csv`](results/where_how_teams.csv) (every team) and [`results/where_how_zones.csv`](results/where_how_zones.csv) (the zones).
+**How far from the goal (shown, not judged).** On average, the shots against Juventus were taken 22.5 yards from the centre of the goal, the farthest of the 20 teams (the league's average: 20.5 yards). In the chart below, each ring is one of the 10 distance groups of the zones, and holds 10% of the league's shots. Only 6.7% of the shots against Juventus came from the nearest ring (up to about 9 yards), and 16.2% from the farthest (beyond about 31 yards).
+
+![The shots against Juventus were taken farther from the goal: fewer from near the goal, more from far out](results/charts/8_distance.png)
+
+All the results: [`results/where_how_tests.csv`](results/where_how_tests.csv) (the tests), [`results/where_how_teams.csv`](results/where_how_teams.csv) (every team), [`results/where_how_zones.csv`](results/where_how_zones.csv) (the zones) and [`results/where_how_distances.csv`](results/where_how_distances.csv) (the rings of the chart).
 
 ## Two levels deeper: what is the how part made of?
 

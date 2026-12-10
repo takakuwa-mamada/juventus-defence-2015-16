@@ -4,15 +4,17 @@ Run from the project root:
     .venv\\Scripts\\python src\\03b_where_how.py
 
 The rules were fixed and published before this script was first run (PLAN.md
-section 6b, DECISIONS.md D29-D30). This script only applies them. It writes three
+section 6b, DECISIONS.md D29-D30). This script only applies them. It writes four
 tables in results/:
 - where_how_zones.csv: the 30 zones of the pitch, with the league's numbers in each.
   The columns that start with "check_" use only the frames that show at least
   MIN_PLAYERS_IN_FRAME players (the check at the end of section 6b).
+- where_how_distances.csv: the 10 distance groups of the zones, with the share of the league's
+  shots and of the shots against Juventus in each (chart 8; shown, not judged, D53);
 - where_how_teams.csv: for every team, the split of its gap into "where" and "how",
-  and the defenders in the way, with ranks;
+  the defenders in the way and the average distance of the shots conceded, with ranks;
 - where_how_tests.csv: each part for Juventus, its rule and the result (and, first, the league's
-  xG per shot, which the parts are measured from).
+  xG per shot, which the parts are measured from; last, the average distances of the shots, shown only).
 """
 import sys
 
@@ -92,6 +94,7 @@ def main() -> int:
     tests = judge(teams, team_matches, sets, league_xg_per_shot)
 
     write_csv(zone_table(shots), "where_how_zones.csv")
+    write_csv(distance_table(shots), "where_how_distances.csv")
     write_csv(teams.reset_index(), "where_how_teams.csv")
     write_csv(tests, "where_how_tests.csv")
     print_summary(shots, teams, sets, team_matches, tests)
@@ -146,6 +149,7 @@ def team_match_table(matches: pd.DataFrame, shots: pd.DataFrame) -> pd.DataFrame
             n_shots=("xg", "size"),
             sum_xg=("xg", "sum"),
             sum_place_xg=("place_xg", "sum"),
+            sum_distance=("distance", "sum"),
             n_defenders=("n_defenders", "sum"),
             sum_extra_defenders=("extra_defenders", "sum"),
             n_nearest=("n_nearest", "sum"),
@@ -189,16 +193,20 @@ def team_table(team_matches: pd.DataFrame, league_xg_per_shot: float) -> pd.Data
             "nearest_defender_vs_zone": where_how.set_averages(
                 column["sum_nearest_defender_vs_zone"], column["n_nearest"], team_sets
             ),
+            # Shown, not judged (D53): how far from the centre of the goal the shots conceded were taken.
+            "mean_shot_distance": where_how.set_averages(column["sum_distance"], column["n_shots"], team_sets),
         },
         index=pd.Index(teams, name="team"),
     )
     # Rank 1 is the value that helps the defence most: the lowest where part, how part and nearest-defender
-    # distance, and the most extra defenders in the way. The ranks are shown only; they decide nothing.
+    # distance, the most extra defenders in the way, and the shots taken farthest from the goal. The ranks are
+    # shown only; they decide nothing.
     table["rank_where_part"] = metrics.ranks_lowest_first(table["where_part"])
     table["rank_how_part"] = metrics.ranks_lowest_first(table["how_part"])
     table["rank_extra_defenders"] = metrics.ranks_lowest_first(-table["extra_defenders"])
     table["rank_check_extra_defenders"] = metrics.ranks_lowest_first(-table["check_extra_defenders"])
     table["rank_nearest_defender_vs_zone"] = metrics.ranks_lowest_first(table["nearest_defender_vs_zone"])
+    table["rank_mean_shot_distance"] = metrics.ranks_lowest_first(-table["mean_shot_distance"])
     return table
 
 
@@ -230,6 +238,8 @@ def judge(
     extra_sets = where_how.set_averages(column["sum_extra_defenders"], column["n_defenders"], sets)
     check_sets = where_how.set_averages(column["sum_check_extra_defenders"], column["n_check"], sets)
     team = teams.loc[TEAM]
+    # Every shot counts once, as for the xG per shot of the league.
+    league_distance = column["sum_distance"].sum() / column["n_shots"].sum()
 
     where_share = where_how.share_as_extreme(where_sets, team["where_part"], lower_is_extreme=True)
     how_share = where_how.share_as_extreme(how_sets, team["how_part"], lower_is_extreme=True)
@@ -294,6 +304,12 @@ def judge(
         row("nearest defender", "distance to the nearest defender minus the league's for the zone, in yards",
             team["nearest_defender_vs_zone"], team["rank_nearest_defender_vs_zone"], "lowest first", None,
             SHOWN_ONLY, SHOWN_ONLY),
+        row("league shot distance", "the league's average distance of a shot from the centre of the goal, in "
+            "yards, over the non-penalty shots of all teams", league_distance, None, None, None, SHOWN_ONLY,
+            SHOWN_ONLY),
+        row("shot distance", "average distance of the shots conceded from the centre of the goal, in yards",
+            team["mean_shot_distance"], team["rank_mean_shot_distance"], "highest first", None, SHOWN_ONLY,
+            SHOWN_ONLY),
     ]
     tests = pd.DataFrame(rows)
     tests["rank_of_20"] = tests["rank_of_20"].astype("Int64")  # whole numbers, empty where there is no rank
@@ -311,6 +327,16 @@ def row(part, measure, value, rank, rank_order, share, rule, result) -> dict:
         "rule": rule,
         "result": result,
     }
+
+
+def distance_table(shots: pd.DataFrame) -> pd.DataFrame:
+    """One row per distance group of the zones: where it is, and the share of the league's shots and of TEAM's
+    shots conceded in it (chart 8; shown, not judged, D53)."""
+    table = where_how.distance_group_table(
+        shots["distance"], shots["zone"], shots["conceded_by"] == TEAM, N_ANGLE_GROUPS
+    )
+    table.insert(table.columns.get_loc("team_shots"), "team", TEAM)
+    return table
 
 
 def zone_table(shots: pd.DataFrame) -> pd.DataFrame:

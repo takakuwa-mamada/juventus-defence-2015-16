@@ -108,6 +108,34 @@ def test_shots_without_a_place_are_found():
     assert where_how.shots_without_a_place(shots).index.tolist() == [1, 2, 3, 4]
 
 
+def test_distance_groups_count_the_league_and_the_team():
+    # With 3 angle groups, zones 0-2 are the nearest distance group and zones 3-5 the next one.
+    distance = pd.Series([1.0, 2.0, 3.0, 10.0, 11.0, 12.0])
+    zones = pd.Series([2, 0, 1, 3, 5, 5])
+    is_team = pd.Series([True, False, False, True, True, False])
+    groups = where_how.distance_group_table(distance, zones, is_team, n_angle=3)
+    assert groups["distance_group"].tolist() == [0, 1]
+    assert groups["distance_from"].tolist() == [1.0, 10.0]
+    assert groups["distance_to"].tolist() == [3.0, 12.0]
+    # The league is every shot, the team's included: 3 and 3 of 6. The team has 1 and 2 of its 3.
+    assert groups["league_shots"].tolist() == [3, 3]
+    assert groups["league_share"].tolist() == pytest.approx([0.5, 0.5])
+    assert groups["team_shots"].tolist() == [1, 2]
+    assert groups["team_share"].tolist() == pytest.approx([1 / 3, 2 / 3])
+
+
+def test_distance_groups_keep_a_group_where_the_team_had_no_shot():
+    distance = pd.Series([1.0, 2.0, 10.0, 11.0])
+    zones = pd.Series([0, 1, 3, 4])
+    is_team = pd.Series([True, True, False, False])
+    groups = where_how.distance_group_table(distance, zones, is_team, n_angle=3)
+    # A group with no shot of the team has 0 shots and a share of 0, not an empty value, and the counts
+    # stay whole numbers in the table.
+    assert groups["team_shots"].tolist() == [2, 0]
+    assert groups["team_share"].tolist() == pytest.approx([1.0, 0.0])
+    assert groups["team_shots"].dtype.kind == "i"
+
+
 def test_zone_average_is_the_mean_of_the_shots_in_the_same_zone():
     defenders = pd.Series([0, 2, 1, 1, 3])
     zones = pd.Series([0, 0, 1, 1, 1])
