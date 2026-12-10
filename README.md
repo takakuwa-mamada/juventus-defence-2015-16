@@ -3,7 +3,12 @@
 
 Juventus conceded only 20 goals in 38 league matches in 2015/16, the fewest of the 20 teams (Napoli were next, with 32). This project asks why, with StatsBomb's free event data for all 380 matches of the season.
 
-**Short answer.** Juventus allowed the weakest chances in the league, and almost the fewest shots. With StatsBomb's xG, their goals conceded are within what chance can explain, so luck is not needed to explain their record. With an xG model of my own, which leaves out the goalkeeper's position, the weakest chances hold, but the goals are far fewer than expected, only just: this answer depends on the xG model. One level deeper, the weakness of the chances splits into two parts of about the same size: the opponents shot from worse places, and from the same places their shots were still less likely to go in. Two levels deeper, three kinds of shots (headers, shots under pressure and the kind of the last pass) explain only 9% of the how part; I expected 67% or more. As for the few shots, the opponents had the ball fewer times, reached the final third less often, and took fewer shots once there: each of the three steps explains part of the gap.
+**Short answer: Juventus faced few shots, and those shots were hard to score from.**
+
+- **The hardest shots to score from in the league.** On average, a shot against Juventus had a 5.6% chance of going in (its xG), the lowest of the 20 teams, also with an xG model of my own. With 9.1 shots a match, Juventus also faced the 2nd fewest.
+- **Was it luck? It depends on the xG.** With StatsBomb's xG, the goals conceded are within what chance can explain. With [my own xG](#do-the-answers-hold-with-my-own-xg), which leaves out where the goalkeeper stood, they are far fewer than expected, but only just.
+- **Why so hard to score from? Half of it was where the shots came from.** The other half: from the same places, the shots against Juventus were still less likely to go in ([one level deeper](#one-level-deeper-why-were-the-chances-weak)). Headers, pressure and the kind of the last pass explain only 9% of this other half; I expected 67% or more ([two levels deeper](#two-levels-deeper-what-is-the-how-part-made-of)).
+- **Why so few shots? Fewer attacks are only 28% of the answer.** The rest: fewer of the opponents' attacks reached the final third, and fewer of those ended in a shot ([why so few shots](#why-so-few-shots)).
 
 **One-page summary:** [English](docs/summary_en.md) ([PDF](docs/summary_en.pdf)) · [Japanese](docs/summary_ja.md) ([PDF](docs/summary_ja.pdf))
 

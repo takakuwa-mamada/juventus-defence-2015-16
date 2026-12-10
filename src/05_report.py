@@ -123,10 +123,11 @@ def check_results(table: pd.DataFrame, tests: pd.DataFrame, checks: pd.DataFrame
         "the team with the fewest shots allowed better chances": fewest["xg_per_shot_conceded"] > juve["xg_per_shot_conceded"],
         "Juventus had the lowest xG conceded per match": juve["rank_xg_conceded_per_match"] == 1,
         "Juventus conceded fewer goals than xG": juve["goals_minus_xg"] < 0,
-        # The Japanese summary also says these in words (D40).
+        # Both summaries also say this in words (D40, D52).
         "the team with the fewest shots faced almost as many as Juventus (under 0.5 a match apart)": (
             abs(fewest["shots_conceded_per_match"] - juve["shots_conceded_per_match"]) < 0.5
         ),
+        # The Japanese summary also says these in words (D40).
         "counted per 100 opponent possessions, Juventus drops to a lower place on shots": (
             juve["rank_shots_conceded_per_100_possessions"] > juve["rank_shots_conceded_per_match"]
         ),
@@ -158,7 +159,7 @@ def check_where_how(tests: pd.DataFrame) -> None:
         "Juventus did not have more defenders in the way than usual": part.loc["defenders in the way", "value"] <= 0,
         "the check gave the same judgement": "the same judgement" in part.loc["defenders in the way (check)", "result"],
         "the nearest defender was closer than usual": part.loc["nearest defender", "value"] < 0,
-        # The Japanese summary says "half" each (D40).
+        # Both summaries and the README's short answer say "half" each (D40, D52).
         "the where part and the how part are each about half of the gap (40% to 60%)": all(
             0.4 <= part.loc[name, "value"] / part.loc["gap", "value"] <= 0.6 for name in ("where", "how")
         ),

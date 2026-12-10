@@ -1,6 +1,6 @@
 # Plan: Why did Juventus concede so few goals? (Serie A 2015/16)
 
-**Status:** approved on 2026-11-18 (D9) · **Last updated:** 2026-12-09
+**Status:** approved on 2026-11-18 (D9) · **Last updated:** 2026-12-10
 Decisions and their reasons are logged in [DECISIONS.md](DECISIONS.md).
 
 ## 1. Goal
@@ -41,7 +41,7 @@ Question → Hypothesis → Verification with data → Implication.
 - `results/`: a results table written by the scripts. **Every number in the README and in the one-page summary comes from this table.** No number is typed by hand.
 - 3 charts: one message each, the title states the finding, labelled axes with units, readable on a phone. Chart text is in English; the Japanese summary uses the same charts (proposal). Chosen in D21: (1) how many chances each team allowed and how good they were, (2) goals minus xG for all 20 teams, (3) the replays of Juventus's season. Each chart carries the StatsBomb logo (D22). Written to `results/charts/`.
 - `README.md` (English): the story, the charts, data checks, limitations, how to rerun, how this was built (AI note, see D7), and data credit to StatsBomb with their logo. Written by `src/05_report.py` from a template in `templates/`, with every number filled in from `results/` (D23).
-- One-page summary in English and Japanese (`docs/summary_en.md`, `docs/summary_ja.md`; Markdown, also exported as PDF). Written the same way as the README (D23), and printed to one A4 page each by `src/06_pdf.py` (D25). Since D40, the Japanese summary puts the answer first and is no longer a translation of the English one.
+- One-page summary in English and Japanese (`docs/summary_en.md`, `docs/summary_ja.md`; Markdown, also exported as PDF). Written the same way as the README (D23), and printed to one A4 page each by `src/06_pdf.py` (D25). Since D40, the Japanese summary puts the answer first and is no longer a translation of the English one. Since D52, the English summary and the short answer at the top of the README also put the answer first.
 - Reproducible: `requirements.txt` with the exact version of every library, also of those that the others need (D51), a fixed random seed, the original data files cached locally (**not** committed to git) with a fingerprint of each file, so anyone can check that they have the same data (D12).
 - A few small automatic tests for the key calculations (D11).
 - M7 (D29): the results of section 6b in `results/`, at least one more chart (chosen after the results, as in D21), and the README and the one-page summaries updated. Each summary must still fit on one page.

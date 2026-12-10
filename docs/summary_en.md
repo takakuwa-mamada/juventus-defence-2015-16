@@ -3,25 +3,21 @@
 
 Serie A 2015/16 · Masaki Takakuwa · Data: StatsBomb
 
-**Question.** Juventus conceded only 20 goals in 38 league matches, the fewest of the 20 teams. Why?
+**The answer: Juventus faced few shots, and those shots were hard to score from.** They conceded only 20 goals in 38 league matches, the fewest of the 20 teams (Napoli were next, with 32). They faced the 2nd fewest shots, and the least likely to go in: with StatsBomb's xG, these two are almost the whole story.
 
-**Hypothesis**, written before the analysis: they allowed the fewest and the weakest chances, and their goals conceded were about what xG predicted. So the reason was how they defended, not their goalkeeper or luck. *(xG, expected goals: for each shot, the chance that it becomes a goal, from StatsBomb's model.)*
+*xG (expected goals): the chance that a shot becomes a goal. Added up, it gives the goals to expect.*
 
-**What the data shows** (all 380 matches; the rules were fixed before the results)
-
-- **The weakest chances: supported.** The average shot against Juventus had a 5.6% chance of going in, the lowest of the 20 teams, also with my own xG.
-- **The fewest chances: not supported, but close.** 9.1 shots per match, the 2nd fewest. Napoli faced 2 shots fewer all season, but more dangerous ones (7.1% per shot).
-- **Goals about what xG predicted: consistent, but it depends on the xG.** 16 goals from non-penalty shots, against 19.3 xG. In 10,000 replays of the season, 24.7% ended with as few goals or fewer: within what chance can explain. With my own xG, which leaves out the goalkeeper's position, it is 4.9%: under 5%, so far fewer than expected, but only just.
-- **Possession explains part.** Counted per 100 opponent possessions, Juventus is 3rd on shots and 1st on xG.
-- **One level deeper: where and how, about half each.** The opponents shot from worse places than the league's average (1.4 points below 8.4%) and, from the same places, their shots were still weaker (1.4 less). Both parts were the lowest of the 20 teams and unlikely to be chance. More defenders in the way do not explain it (15th of 20).
+- **About as few shots as Napoli, and the hardest to score from.** Juventus faced 9.1 shots a match; Napoli, with the fewest, faced 9.0. A shot against Juventus had a 5.6% chance of going in on average, the lowest of the 20 teams (Napoli 7.1%, league average 8.4%), also with an xG model of my own.
+- **Was it luck? It depends on the xG.** From non-penalty shots, Juventus conceded 16 goals, against 19.3 expected with StatsBomb's xG. In 10,000 replays of the season, where each shot goes in with the chance its xG gives, 24.7% ended with 16 or fewer: within what chance can explain. With my own xG, which leaves out where the goalkeeper stood, 23.5 were expected, and only 4.9% of the replays ended that low: just under the 5% line for "far fewer".
+- **Why so few shots? Fewer attacks are only 28% of the answer.** Juventus's opponents had the ball 90.1 times a match, the fewest in the league (average 99.5). The rest: fewer of their attacks reached the final third (45.1%, against 51.9%), and fewer of those ended in a shot (0.22 shots each, against 0.25). Both were lower than chance can explain.
+- **Why so hard to score from? Half of it was where the shots came from.** From the same distances and angles, the league's shots had a 7.0% chance of going in on average, 1.4 percentage points below the average of 8.4%. The shots against Juventus were another 1.4 points lower. Both gaps were the largest of the 20 teams, and unlikely to be chance.
+- **And from the same places? Mostly still unknown.** No more defenders stood between the ball and the goal than for the league's shots from the same places (Juventus were 15th of 20, counting from the most). Headers, pressure on the shooter and the kind of the last pass explain only 9% of it; before the results, I expected 67% or more.
 
 <img src="../results/charts/1_chances.png" alt="Shots conceded and the quality of the chances, for every team" width="410" align="top"> <img src="../results/charts/4_where_how.png" alt="From the league's xG per shot to Juventus's, in two steps: where and how" width="410" align="top">
 
-**So what.** Judge a defence by the quality of the chances it allows, not only by how many shots or goals it concedes. Before explaining a headline number, break it into its drivers: Juventus's record came from very few shots and the weakest chances in the league, and with StatsBomb's xG, luck is not needed to explain it.
+**How it was checked.** The hypothesis and its rules were on GitHub before any result was calculated. One part failed: Juventus faced the 2nd fewest shots, not the fewest. The data of all 380 matches passed all 9 checks.
 
-**How it was checked.** Before the analysis, the data passed all 9 checks (for example, the goals add up to every final score).
-
-**Limits.** One season and one data provider. "Within chance" is not proof of no luck. Event data shows where the other players were only when a shot was taken. The how part is everything that is not the place, not only how Juventus defended; headers, pressure and the kind of the last pass explain only 9% of it (I expected 67% or more).
+**Limits.** One season, one data provider. Players without the ball are seen only when a shot is taken. "Harder to score from the same places" covers everything but the place, such as where the goalkeeper stood.
 
 Code, data checks and every decision: [github.com/takakuwa-mamada/juventus-defence-2015-16](https://github.com/takakuwa-mamada/juventus-defence-2015-16). The code was written with an AI coding assistant (Claude Code); the question, hypothesis, data checks, chart choices and interpretation are mine.
 

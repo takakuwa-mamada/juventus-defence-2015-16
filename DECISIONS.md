@@ -832,3 +832,30 @@ Choices made by the AI assistant, listed here for my review:
 - Checked outside the repository: both fixes were tried before this commit, in a second fresh clone of `100cb5f`, with the two new files added and every other file checked out again under them. All 18 versions were installed as written; all 30 files came out the same as in the commit, byte for byte; the tests passed; and after the run, `git status` listed only the two new files. Under the new `.gitattributes`, the content that git stores for each file in the repository stays the same.
 
 **Limitation:** this was checked on the computer where the project was built (Windows 11, Python 3.12.10, Microsoft Edge 158). On another computer, the PDFs depend on its browser and fonts, and the last digits of a number or the drawing of a chart could also come out differently. This was not checked (PLAN.md section 8).
+
+## D52 · 2026-12-10 · The README's short answer and the English one-page summary, rewritten with the answer first
+
+Decided on 2026-12-10, after M11, for the rest of December (January stays free, D29 and D46). No result changes, and the charts and the Japanese summary stay as they are.
+
+The first lines that a reader of the repository sees were hard to follow:
+- the short answer at the top of the README was one paragraph of six long sentences;
+- the English summary still had the order that D40 changed in the Japanese one: the question, the hypothesis, the results with labels ("supported", "not supported"), and the answer only at the end, under "So what".
+
+**Options**
+- A. rewrite the README's short answer and the English summary with the answer first, as in the Japanese summary since D40. No new analysis.
+- B. a new question: did Juventus stop the opponents' attacks, or did the opponents hold back? How the attacks that did not reach the final third ended (Juventus won the ball, the opponent lost it, or the ball went out of play), compared with the league, with the rules fixed first. About 10 to 12 hours; event data cannot fully tell these apart, so the answer could stay unclear.
+- C. compare Juventus with the teams that conceded few goals in the other big leagues of 2015/16, with the same measures. A change of scope, with about five times the data: more than 15 hours, so it would not be done by 2026-12-20.
+
+**Choice:** A.
+
+**Reason:** These lines are what a reader sees first, so they most need to give the answer fast. A changes no result, so it takes about 4 to 6 hours and has little risk. B could end without a clear answer, and C would not be done in December.
+
+Choices made by the AI assistant, listed here for my review:
+- The AI assistant drafted the text, and I read both drafts, with the numbers filled in, before they went into `templates/`. The files that `src/05_report.py` now writes are the same as those drafts, byte for byte.
+- The short answer at the top of the README is now one sentence in bold and four points. Each point starts with a short sentence in bold, often a question and its answer, and three of the points link to the sections with the details. The rest of the README is the same.
+- The English summary now has the order of the Japanese one: the answer, a one-line note on xG, five points, the two charts, how it was checked, and the limits. "Question", "Hypothesis" and "So what" are gone, as in D40, because the answer is now at the top. The part of the hypothesis that failed ("the fewest shots": Juventus was 2nd) is said under "How it was checked".
+- One point is not the same as in the Japanese summary. On why there were so few shots, the English summary gives the result of M9: the opponents' fewer attacks explain under half of the gap, and the rest is that fewer of their attacks reached the final third, and fewer of those ended in a shot. The Japanese summary keeps the count per 100 opponent possessions (D40): it has no room for one more line (D45).
+- To fit on one page, the English summary no longer has two sentences of the old one: the example of a data check, and the limit that "within chance" is not proof of no luck. The point on luck now says that the answer depends on the xG, and the README still has this limit.
+- Every fact that the new text states in words was already checked by `src/05_report.py`: for example, Juventus's opponents had the fewest possessions per match; the where part and the how part are each about half of the gap; and with my xG, the replays are under the 5% line by less than a tenth of it. So there is no new check and no new value. Two comments in it now name the English summary as well.
+- The English summary says that the hypothesis and its rules were on GitHub before any result was calculated. Checked in the list of pushes that GitHub keeps for the repository: the hypothesis was in PLAN.md from the first push, and each of the five sets of rules (`ada634d`, `759899f`, `418ebda`, `46cdb96` and `18c82cc`) was pushed before the next commit, the first one that used it.
+- The room left at the bottom of each printed summary, measured as in D33: English about 2 mm (about 3 mm before), Japanese about 4 mm (as before).
