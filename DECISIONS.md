@@ -889,3 +889,56 @@ Choices made by the AI assistant, listed here for my review:
 - Two new tests, for the table of the rings (D11).
 - In the README: a new paragraph and chart 8, after chart 4. Not in the one-page summaries: neither has room for it (D52), and they already say that half of it was where the shots came from.
 - Checked outside the repository: from StatsBomb's raw files, with plain Python and none of the project's code, the average distance of the shots conceded by each of the 20 teams, and the shots of the league and of Juventus in each ring, are the same as in the tables. With the 10 distance groups alone, without the angle, the where part is almost the same as with the 30 zones: it comes almost all from the distance.
+
+## D54 · 2026-12-10 · Was it the goalkeeper? (M12)
+
+**What happened.** After chart 8 (D53), I asked to make the project more advanced and to keep going. The AI assistant looked at league-wide numbers only and offered three options.
+
+**Options**
+1. Split the goalkeepers' part from the rest, with a model of where each shot on target was going (a "post-shot xG"): how much of the gap between goals and xG came from the shots, and how much from the goalkeepers. About 10 to 12 hours.
+2. Add three more leagues of the same season, the Premier League, La Liga and Ligue 1, to see whether other strong defences worked in the same way. About 16 to 20 hours, about 3.4 GB more data, and a rerun about four times as long. The open data has only 34 Bundesliga matches of 2015/16, all of Bayer Leverkusen, so Bayern Munich could not be compared.
+3. A page where the reader picks any of the 20 teams and sees the same splits as charts 4 to 6. About 10 to 14 hours, with GitHub Pages turned on. No new fact.
+
+The AI assistant also thought of telling, from the defensive actions, whether Juventus stopped the attacks or the opponents did not try (a limit of M9), but left it out, because what counts as "stopped" is hard to draw.
+
+**Choice:** 1, as a new milestone, M12.
+
+**Reason:** The hypothesis says that the main reason was the defence, not the goalkeeper (PLAN.md section 2), but the goalkeeper has only been tested together with luck (sections 6 and 6e). Splitting the goalkeepers' part out answers a question that a reader is likely to ask: was it Buffon? It reuses the model of M10, and it fits in the time before 2026-12-20. Option 2 needs more time than is left before January, which stays free (D29), and option 3 adds no new fact.
+
+**When.** By 2026-12-20, as the AI assistant suggested: the rules first (2026-12-10, D55), the results by 2026-12-12, a chart by 2026-12-14, and the README by 2026-12-20.
+
+## D55 · 2026-12-10 · Rules of the goalkeeper question, fixed before any result (M12)
+
+**What was looked at first**, league-wide only, with no team split out (with scripts outside the repository).
+- Of the season's 9,877 non-penalty shots, 3,067 were on target ("Goal", "Saved" or "Saved to Post"), with the 858 goals. StatsBomb records the end of each of them with its height. For a goal, this is where it crossed the goal line. For a saved shot, it is where the goalkeeper stopped it: a median of 2.3 yards in front of the goal line, and for a few shots far more. Carried on along the line from where the shot was taken, 99.9% of the saved shots reach the goal line inside the goal. For 1 shot on target, the recorded end is not in front of where the shot was taken.
+- Logistic regressions on the shots on target, with the matches split into 10 groups as in D47 (each group predicted by a model fitted on the other nine). The log loss (lower is better) and the AUC:
+  - the share of goals among the shots on target, for every shot: 0.5927, 0.500
+  - my xG only (from the inputs of section 6e, also fitted on the other nine groups; its log-odds as the one input): 0.4941, 0.772
+  - where the shot was going only (side, height, their squares and their product): 0.5269, 0.723
+  - my xG and where the shot was going: 0.4065, 0.863
+  - these and the goalkeeper's position: 0.3963, 0.871
+  - with StatsBomb's xG in place of mine: 0.4857 and 0.782 alone, 0.3907 and 0.873 with where the shot was going.
+- The 2 freeze frames that show no goalkeeper are both of shots on target (1 goal, 1 saved). Each team's shots on target were faced by 1 to 4 goalkeepers (the goalkeeper shown in each frame). A team faced 153.3 shots on target on average.
+
+**Options**
+- What the model of the shots on target uses, besides where the shot was going: my xG · my xG and the goalkeeper's position · StatsBomb's xG.
+- What is judged: the goalkeeper part only · also the shots part, with random sets of matches as in section 6b.
+
+**Choice:** My xG and where the shot was going, without the goalkeeper's position, with a check that adds it; and only the goalkeeper part is judged. The rules are in PLAN.md section 6f.
+
+**Reason:** Without the goalkeeper's position in the model, everything that the goalkeepers did, where they stood as well as how they saved, ends up in the goalkeeper part, and that is the question. With the position in the model, a goalkeeper who stands well faces shots that look easier, so his positioning would move to the shots part. StatsBomb's xG already changes with the goalkeeper's position (D47), so it would also move part of it. My xG leaves the goalkeeper out, as in section 6e. The shots part mixes the defenders' blocks with the opponents' aim, so a judgement of it would be hard to read; it is shown, and judging one part only adds only one test.
+
+**My expectation**, written before any result: Juventus's goalkeepers let in far fewer goals than an average goalkeeper would have from the same shots on target, beyond what chance can explain.
+
+Choices made by the AI assistant, listed here for my review:
+- The model is a logistic regression fitted with numpy by Newton's method, with the code of section 6e (`src/own_xg.py`): each input is scaled to an average of 0 and a spread of 1, and the code stops if a fit does not settle.
+- The forms of the inputs: the log-odds of my xG; side and height, their squares and their product. The side is kept between 0 and 4 yards and the height between 0 and 8 feet (about 2.67 yards), so a point outside the goal counts as on its edge. These forms were chosen on league-wide numbers before the rules were fixed.
+- For a saved shot, the line from where the shot was taken through its recorded end is carried on to the goal line (x = 120), and the height is kept as recorded. A goal's end is already on the goal line. For the 1 shot on target whose recorded end is not in front of where it was taken, the recorded side is kept.
+- For each team, both models are fitted without it: my xG as in section 6e, so the my xG of its shots is the same as there, and then the post-shot xG. The shots of the other teams that the post-shot model learns from get their my xG from the same fit without the team.
+- "Saved Off Target" (a save of a shot that was going wide) and "Post" (a shot that hit the post or the bar and stayed out) count as not on target.
+- The replay is that of section 6: 10,000 replays, the seed 2016, 5%, as few goals or fewer. The exact chance is shown next to it, as in D48.
+- In the check, the goalkeeper's position is that of section 6e: how far in front of the goal line (0 to 40 yards), inside the triangle or not, and the yes-or-no column for a frame without a goalkeeper, which gets the league's median distance. Both such frames were conceded by one team (D48), so the check's fit without that team leaves the column out.
+- "Their ranks": 1 is the team furthest below in each part, that is the most chances lost between the shot and the goal line, and the goalkeepers furthest below the post-shot xG.
+- My expectation is met if the goalkeeper part is supported.
+- The chart, and whether the one-page summaries show the result, are decided after the results, as before.
+- The limits that this question adds are in PLAN.md section 8.
