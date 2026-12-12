@@ -51,6 +51,12 @@ CHECK_XG = "my xG with the goalkeeper's position (check)"
 # Its one new test, with my xG (PLAN.md section 8). The rows with StatsBomb's xG are the results of section 6, the
 # rows of the check are not tests of their own, and the weakest chances are judged by their rank, not at 5%.
 OWN_XG_TESTS = ["goals about what xG predicted"]
+# The goalkeeper question (PLAN.md section 6f): the name of each model of the shots on target in its tables
+# (src/03f_post_shot.py), and its one test, the goalkeeper part with the post-shot xG (PLAN.md section 8).
+ALONE_ON_TARGET = "my xG alone, fitted on the shots on target"
+POST_SHOT_XG = "post-shot xG"
+POST_SHOT_CHECK = "post-shot xG with the goalkeeper's position (check)"
+POST_SHOT_TESTS = ["goalkeeper part"]
 
 
 def main() -> int:
@@ -74,6 +80,11 @@ def main() -> int:
     own_xg_tests = read("own_xg_tests.csv")
     own_xg_teams = read("own_xg_teams.csv")
     own_xg_league = read("own_xg_league.csv").set_index("xg")
+    # The goalkeeper question: a row for each model of the shots on target.
+    post_shot_tests = read("post_shot_tests.csv")
+    post_shot_teams = read("post_shot_teams.csv")
+    post_shot_league = read("post_shot_league.csv").set_index("model")
+    post_shot_keepers = read("post_shot_goalkeepers.csv")
 
     check_results(table, tests, checks)
     check_where_how(where_how_tests)
@@ -81,13 +92,15 @@ def main() -> int:
     check_how_kinds(how_kinds_teams, how_kinds_tests, how_kinds_league)
     check_entries(entries_teams, entries_tests, table)
     check_own_xg(own_xg_tests, own_xg_teams, own_xg_league, table)
-    check_later_tests(where_how_tests, how_kinds_tests, entries_tests, own_xg_tests)
+    check_post_shot(post_shot_tests, post_shot_teams, post_shot_league, post_shot_keepers, own_xg_teams)
+    check_later_tests(where_how_tests, how_kinds_tests, entries_tests, own_xg_tests, post_shot_tests)
     values = values_for_text(table, tests, replays, checks, manifest)
     values.update(where_how_values(where_how_teams, where_how_tests))
     values.update(shot_distance_values(where_how_tests, where_how_distances))
     values.update(how_kinds_values(how_kinds_teams, how_kinds_tests, how_kinds_league))
     values.update(entries_values(entries_teams, entries_tests, entries_league, table))
     values.update(own_xg_values(own_xg_tests, own_xg_teams, own_xg_league, table))
+    values.update(post_shot_values(post_shot_tests, post_shot_teams, post_shot_league, post_shot_keepers))
     values.update(later_tests_values())
 
     # Fill every template first, and write the files only if all of them are fine.
@@ -371,27 +384,115 @@ def check_own_xg(tests: pd.DataFrame, teams: pd.DataFrame, league: pd.DataFrame,
             sys.exit(f"The text in templates/ says: {fact}. The results no longer show this. Rewrite the text.")
 
 
+def check_post_shot(tests: pd.DataFrame, teams: pd.DataFrame, league: pd.DataFrame, keepers: pd.DataFrame,
+                    own_teams: pd.DataFrame) -> None:
+    """Stop if a result of the goalkeeper question (PLAN.md section 6f) is not the one that the text was written for."""
+    judged = tests[tests["part"] == "goalkeeper part"].set_index("model")
+    for model in (POST_SHOT_XG, POST_SHOT_CHECK):
+        result = judged.loc[model, "result"]
+        if not result.startswith("not supported"):
+            sys.exit(f"The text in templates/ was written for a goalkeeper part that is not supported with {model}, "
+                     f"but the result is now '{result}'. Rewrite the text.")
+    expectation = tests.loc[tests["part"] == "my expectation", "result"].item()
+    if not expectation.startswith("not met"):
+        sys.exit(f"The text in templates/ was written for my expectation of the goalkeeper question not being met, "
+                 f"but the result is now '{expectation}'. Rewrite the text.")
+    juve = teams[teams["team"] == TEAM].set_index("model")
+    main, check = juve.loc[POST_SHOT_XG], juve.loc[POST_SHOT_CHECK]
+    mine = own_teams[(own_teams["team"] == TEAM) & (own_teams["xg"] == MY_XG)].iloc[0]
+    faced = keepers[keepers["model"] == POST_SHOT_XG].reset_index(drop=True)
+    gap = main["goals_minus_my_xg"]
+
+    def two_decimals(value: float) -> float:
+        return float(f"{value:.2f}")
+
+    facts = {
+        # The parts, as the section and chart 9 show them.
+        "both parts of Juventus are below zero, with the post-shot xG and in the check": (
+            max(main["shots_part"], main["goalkeeper_part"], check["shots_part"], check["goalkeeper_part"]) < 0
+        ),
+        "my xG and the goals are those of the xG check, with the post-shot xG and in the check": all(
+            abs(row["my_xg_conceded"] - mine["xg_conceded"]) < 0.00015
+            and row["goals_conceded_from_shots"] == mine["goals_conceded_from_shots"]
+            for row in (main, check)
+        ),
+        "the two parts add up to the goals minus my xG": abs(main["shots_part"] + main["goalkeeper_part"] - gap) < 0.00025,
+        "with two decimals, as the text shows them, my xG and the two parts lead to the goals": abs(
+            two_decimals(main["my_xg_conceded"]) + two_decimals(main["shots_part"]) + two_decimals(main["goalkeeper_part"])
+            - main["goals_conceded_from_shots"]
+        ) < 1e-9,
+        "the two parts are of about the same size (each 40% to 60% of the gap)": (
+            0.4 <= main["shots_part"] / gap <= 0.6 and 0.4 <= main["goalkeeper_part"] / gap <= 0.6
+        ),
+        "as the text shows them, the two shares of the gap add up to 100%": (
+            int(f"{main['shots_part'] / gap:.0%}".rstrip("%")) + int(f"{main['goalkeeper_part'] / gap:.0%}".rstrip("%"))
+            == 100
+        ),
+        "the ranks in the tests are those of the teams": (
+            judged.loc[POST_SHOT_XG, "rank_of_20"] == main["rank_goalkeeper_part"]
+            and judged.loc[POST_SHOT_CHECK, "rank_of_20"] == check["rank_goalkeeper_part"]
+        ),
+        # How well the post-shot xG predicts the league's shots on target.
+        "the post-shot xG predicts the shots on target better than my xG alone fitted on them: a lower log loss and "
+        "a higher AUC": (
+            league.loc[POST_SHOT_XG, "log_loss"] < league.loc[ALONE_ON_TARGET, "log_loss"]
+            and league.loc[POST_SHOT_XG, "auc"] > league.loc[ALONE_ON_TARGET, "auc"]
+        ),
+        "every model is for the same shots on target and goals": (
+            league["shots_on_target"].nunique() == 1 and league["goals"].nunique() == 1
+        ),
+        # The judgement: not under the line, by the replays and by the exact chance, so no "only just".
+        "the replays and the exact chance are on or over the line, with the post-shot xG and in the check": all(
+            judged.loc[model, column] >= FAR_FEWER_SHARE
+            for model in (POST_SHOT_XG, POST_SHOT_CHECK)
+            for column in ("share_of_replays_at_or_below", "exact_chance_at_or_below")
+        ),
+        "with the post-shot xG, the replays and the exact chance give the same most goals still far fewer, and it is "
+        "below the goals conceded": (
+            judged.loc[POST_SHOT_XG, "most_goals_far_fewer"] == judged.loc[POST_SHOT_XG, "most_goals_far_fewer_exact"]
+            < main["goals_conceded_from_shots"]
+        ),
+        # The goalkeepers: the first faced the most shots on target, and the other faced the rest.
+        "two goalkeepers named in the frames faced all of Juventus's shots on target, let in all its goals and add up "
+        "to its post-shot xG": (
+            len(faced) == 2
+            and faced.loc[0, "shots_on_target_faced"] > faced.loc[1, "shots_on_target_faced"]
+            and "no goalkeeper in the frame" not in set(faced["goalkeeper"])
+            and faced["shots_on_target_faced"].sum() == main["shots_on_target_conceded"]
+            and faced["goals_conceded"].sum() == main["goals_conceded_from_shots"]
+            and abs(faced["post_shot_xg_faced"].sum() - main["post_shot_xg_conceded"]) < 0.00015
+        ),
+    }
+    for fact, holds in facts.items():
+        if not holds:
+            sys.exit(f"The text in templates/ says: {fact}. The results no longer show this. Rewrite the text.")
+
+
 def check_later_tests(where_how_tests: pd.DataFrame, how_kinds_tests: pd.DataFrame, entries_tests: pd.DataFrame,
-                      own_xg_tests: pd.DataFrame) -> None:
+                      own_xg_tests: pd.DataFrame, post_shot_tests: pd.DataFrame) -> None:
     """Stop if the limitation on the later tests (PLAN.md section 8) no longer describes the results. They are the
-    tests of the second to fourth questions and the replay with my xG; the positive results are where, how, the
-    share of entries, the shots per entry and the far fewer goals than my xG; and only the first three would pass
-    a stricter rule that allows for all these tests."""
+    tests of the second to fourth questions, the replay with my xG and the goalkeeper part; the positive results are
+    where, how, the share of entries, the shots per entry and the far fewer goals than my xG; and only the first
+    three would pass a stricter rule that allows for all these tests."""
     judged = pd.concat([
         where_how_tests[where_how_tests["part"].isin(JUDGED_PARTS)],
         how_kinds_tests[how_kinds_tests["part"].isin(HOW_KINDS_JUDGED_PARTS)],
         entries_tests[entries_tests["part"].isin(ENTRIES_JUDGED_PARTS)],
     ])
     replays = own_xg_tests[own_xg_tests["part"].isin(OWN_XG_TESTS) & (own_xg_tests["xg"] == MY_XG)]
+    keepers = post_shot_tests[post_shot_tests["part"].isin(POST_SHOT_TESTS) & (post_shot_tests["model"] == POST_SHOT_XG)]
     # The share that each test is judged on: of the random sets, or of the replays.
     judged = pd.concat([
         judged.assign(share=judged["share_of_random_sets"]),
         replays.assign(share=replays["share_of_replays_at_or_below"]),
+        keepers.assign(share=keepers["share_of_replays_at_or_below"]),
     ])
     positive = judged[judged["result"].str.startswith(("supported", "far fewer"))]
     passes_stricter_rule = positive["share"] < SUPPORTED_SHARE / n_later_tests()
     facts = {
-        "each judged part is one test, and so is the replay with my xG": len(judged) == n_later_tests(),
+        "each judged part is one test, and so are the replay with my xG and the goalkeeper part": (
+            len(judged) == n_later_tests()
+        ),
         "the replay is judged at the same share as the other tests": FAR_FEWER_SHARE == SUPPORTED_SHARE,
         "the positive results are where, how, the share of entries, the shots per entry and the far fewer goals "
         "than my xG": (
@@ -653,11 +754,56 @@ def own_xg_values(tests: pd.DataFrame, teams: pd.DataFrame, league: pd.DataFrame
     }
 
 
+def post_shot_values(tests: pd.DataFrame, teams: pd.DataFrame, league: pd.DataFrame,
+                     keepers: pd.DataFrame) -> dict[str, str]:
+    """The values of the goalkeeper question (PLAN.md section 6f), already written as text."""
+    judged = tests[tests["part"] == "goalkeeper part"].set_index("model")
+    juve = teams[teams["team"] == TEAM].set_index("model")
+    main, check = juve.loc[POST_SHOT_XG], juve.loc[POST_SHOT_CHECK]
+    gap = main["goals_minus_my_xg"]
+    # The goalkeepers, the one who faced the most shots on target first (check_post_shot checks that there are two).
+    faced = keepers[keepers["model"] == POST_SHOT_XG].reset_index(drop=True)
+    values = {
+        # How well the post-shot xG predicts the league's shots on target.
+        "n_on_target_league": f"{int(league.loc[POST_SHOT_XG, 'shots_on_target']):,}",
+        "post_auc_pct": f"{league.loc[POST_SHOT_XG, 'auc']:.1%}",
+        "alone_auc_pct": f"{league.loc[ALONE_ON_TARGET, 'auc']:.1%}",
+        "post_log_loss": f"{league.loc[POST_SHOT_XG, 'log_loss']:.4f}",
+        "alone_log_loss": f"{league.loc[ALONE_ON_TARGET, 'log_loss']:.4f}",
+        # Juventus, with two decimals, as on chart 9.
+        "juve_on_target": str(int(main["shots_on_target_conceded"])),
+        "post_own_juve_xg": f"{main['my_xg_conceded']:.2f}",
+        "juve_post_xg": f"{main['post_shot_xg_conceded']:.2f}",
+        # The goalkeeper part: the test, and the most goals that it would still have called far fewer.
+        "gk_goals_below": f"{-main['goalkeeper_part']:.2f}",
+        "gk_part_share": f"{main['goalkeeper_part'] / gap:.0%}",
+        "gk_rank": ordinal(int(main["rank_goalkeeper_part"])),
+        "gk_replay_share": f"{judged.loc[POST_SHOT_XG, 'share_of_replays_at_or_below']:.1%}",
+        "gk_exact_chance": f"{judged.loc[POST_SHOT_XG, 'exact_chance_at_or_below']:.1%}",
+        "gk_far_fewer_max_goals": str(int(judged.loc[POST_SHOT_XG, "most_goals_far_fewer"])),
+        "check_gk_goals_below": f"{-check['goalkeeper_part']:.2f}",
+        "check_gk_replay_share": f"{judged.loc[POST_SHOT_CHECK, 'share_of_replays_at_or_below']:.1%}",
+        "check_gk_exact_chance": f"{judged.loc[POST_SHOT_CHECK, 'exact_chance_at_or_below']:.1%}",
+        # The shots part (shown, not judged).
+        "shots_part_goals_below": f"{-main['shots_part']:.2f}",
+        "shots_part_share": f"{main['shots_part'] / gap:.0%}",
+        "shots_part_rank": ordinal(int(main["rank_shots_part"])),
+    }
+    for key, row in (("keeper_main", faced.loc[0]), ("keeper_other", faced.loc[1])):
+        values.update({
+            key: row["goalkeeper"],
+            f"{key}_on_target": str(int(row["shots_on_target_faced"])),
+            f"{key}_goals": str(int(row["goals_conceded"])),
+            f"{key}_post_xg": f"{row['post_shot_xg_faced']:.2f}",
+        })
+    return values
+
+
 def later_tests_values() -> dict[str, str]:
-    """The tests that the second, third and fourth questions and the replay with my xG added (PLAN.md section 8);
-    the most that the chance of at least one of them being positive by luck alone can be, without assuming that
-    they are independent; and a stricter rule that allows for all of them: the share for one test, divided by the
-    number of tests."""
+    """The tests that the second, third and fourth questions, the replay with my xG and the goalkeeper part added
+    (PLAN.md section 8); the most that the chance of at least one of them being positive by luck alone can be,
+    without assuming that they are independent; and a stricter rule that allows for all of them: the share for one
+    test, divided by the number of tests."""
     n_later = n_later_tests()
     return {
         "n_tests_second": str(len(JUDGED_PARTS)),
@@ -670,8 +816,10 @@ def later_tests_values() -> dict[str, str]:
 
 
 def n_later_tests() -> int:
-    """One test for each judged part of the second, third and fourth questions, and the replay with my xG."""
-    return len(JUDGED_PARTS) + len(HOW_KINDS_JUDGED_PARTS) + len(ENTRIES_JUDGED_PARTS) + len(OWN_XG_TESTS)
+    """One test for each judged part of the second, third and fourth questions, the replay with my xG and the
+    goalkeeper part."""
+    return (len(JUDGED_PARTS) + len(HOW_KINDS_JUDGED_PARTS) + len(ENTRIES_JUDGED_PARTS) + len(OWN_XG_TESTS)
+            + len(POST_SHOT_TESTS))
 
 
 def lower_share_of_entries(teams: pd.DataFrame) -> list[str]:

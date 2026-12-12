@@ -20,7 +20,7 @@ STEPS = [
     "src/03d_entries.py",  # the fourth question, where the opponents' attacks stopped (PLAN.md section 6d) -> results/entries_*.csv
     "src/03e_own_xg.py",  # the xG check, with an xG model of my own (PLAN.md section 6e) -> results/own_xg_*.csv
     "src/03f_post_shot.py",  # the goalkeeper question, with a post-shot xG (PLAN.md section 6f) -> results/post_shot_*.csv
-    "src/04_charts.py",  # the eight charts -> results/charts/
+    "src/04_charts.py",  # the nine charts -> results/charts/
     "src/05_report.py",  # the text, with every number from results/ -> README.md and docs/summary_*.md
     "src/06_pdf.py",  # the one-page summaries printed to PDF -> docs/summary_*.pdf (needs Edge or Chrome)
 ]

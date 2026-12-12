@@ -7,8 +7,9 @@ Each summary (docs/summary_en.md and docs/summary_ja.md, written by 05_report.py
 web page with Python-Markdown. A web browser without a window (Microsoft Edge, or Google Chrome)
 prints the page to a PDF next to the summary. The script stops if a summary does not fit on one page.
 
-A PDF stores the time when it was printed. So a new print is compared with the old PDF without those
-times, and the old file is kept if nothing else changed: a rerun does not change the PDFs.
+A PDF stores the time when it was printed, and the version of the browser that printed it. So a new print is
+compared with the old PDF without these, and the old file is kept if nothing else changed: neither a rerun nor an
+update of the browser changes the PDFs.
 If no browser is found, this step is skipped with a message. The Markdown summaries are still up to date.
 """
 import re
@@ -35,6 +36,8 @@ BROWSER_FILES = [
 BROWSER_NAMES = ["msedge", "microsoft-edge", "google-chrome", "chrome", "chromium"]
 # The two times that a PDF stores when it is printed.
 PRINT_TIMES = re.compile(rb"/(CreationDate|ModDate) ?\([^)]*\)")
+# The version numbers of the browser, in the PDF's Creator and Producer. A browser update changes only these.
+BROWSER_VERSION = re.compile(rb"(HeadlessChrome/|Edg/|Skia/PDF m)[0-9.]+")
 
 # One A4 page. The text uses the same ink colours as the charts (04_charts.py).
 # The two charts of a summary are side by side here, so that the summary fits on one page. The summaries
@@ -146,8 +149,14 @@ def page_count(pdf: Path) -> int:
 
 
 def same_print(old: Path, new: Path) -> bool:
-    """True if two PDFs differ only in the times when they were printed."""
-    return PRINT_TIMES.sub(b"", old.read_bytes()) == PRINT_TIMES.sub(b"", new.read_bytes())
+    """True if two PDFs differ only in the times when they were printed and in the version of the browser.
+
+    A version number of another length would also move the rest of the file, so such a print counts as changed.
+    """
+    def without_times_and_versions(pdf: Path) -> bytes:
+        return BROWSER_VERSION.sub(rb"\1", PRINT_TIMES.sub(b"", pdf.read_bytes()))
+
+    return without_times_and_versions(old) == without_times_and_versions(new)
 
 
 if __name__ == "__main__":

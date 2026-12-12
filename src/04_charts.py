@@ -1,12 +1,12 @@
-"""Step 4: draw the eight charts from the results tables (PLAN.md sections 4, 6b, 6c, 6d and 6e, D21, D22, D32, D38,
-D44, D49, D53).
+"""Step 4: draw the nine charts from the results tables (PLAN.md sections 4, 6b, 6c, 6d, 6e and 6f, D21, D22, D32,
+D38, D44, D49, D53, D57).
 
 Run from the project root:
     .venv\\Scripts\\python src\\04_charts.py
 
 Every number on a chart is read from the tables in results/ (written by 03_metrics.py,
-03b_where_how.py, 03c_how_kinds.py, 03d_entries.py and 03e_own_xg.py). None is typed in. The charts are written to
-results/charts/.
+03b_where_how.py, 03c_how_kinds.py, 03d_entries.py, 03e_own_xg.py and 03f_post_shot.py). None is typed in. The charts
+are written to results/charts/.
 The titles were written for the current results: if a result changes, the
 script stops and asks for new titles, so a chart can never say the opposite
 of its results table.
@@ -93,6 +93,8 @@ def main() -> int:
     own_xg_teams = pd.read_csv(RESULTS_DIR / "own_xg_teams.csv", encoding="utf-8")
     own_xg_tests = pd.read_csv(RESULTS_DIR / "own_xg_tests.csv", encoding="utf-8")
     where_how_distances = pd.read_csv(RESULTS_DIR / "where_how_distances.csv", encoding="utf-8")
+    post_shot_teams = pd.read_csv(RESULTS_DIR / "post_shot_teams.csv", encoding="utf-8")
+    post_shot_tests = pd.read_csv(RESULTS_DIR / "post_shot_tests.csv", encoding="utf-8")
     if not LOGO_FILE.exists():
         sys.exit(f"StatsBomb's logo is missing ({LOGO_FILE}). Run src/01_download.py first.")
     logo = mpimg.imread(LOGO_FILE)
@@ -106,6 +108,7 @@ def main() -> int:
     save(entries_chart(entries_teams, entries_tests, logo), "6_entries.png")
     save(own_xg_chart(table, own_xg_teams, own_xg_tests, logo), "7_own_xg.png")
     save(distance_chart(where_how_distances, where_how_teams, where_how_tests, logo), "8_distance.png")
+    save(goalkeeper_chart(post_shot_teams, post_shot_tests, logo), "9_goalkeepers.png")
     return 0
 
 
@@ -591,6 +594,82 @@ def distance_chart(distances: pd.DataFrame, teams: pd.DataFrame, tests: pd.DataF
         spine.set_visible(False)
     bar_ax.set_xlabel(f"Share of the shots against {TEAM}\n(the league: {each_share:.0%} in each ring)",
                       fontsize=LABEL_PT, color=INK_SECONDARY)
+    return fig
+
+
+def goalkeeper_chart(teams: pd.DataFrame, tests: pd.DataFrame, logo) -> Figure:
+    """Chart 9: from the goals that my xG expected to the goals that Juventus conceded, in two steps: where the shots
+    went and the goalkeepers (PLAN.md 6f, D56, D57)."""
+    main, check = "post-shot xG", "post-shot xG with the goalkeeper's position (check)"
+    judged = tests[tests["part"] == "goalkeeper part"].set_index("model")
+    # The title says that chance can explain the goalkeepers' part; the check gives the same answer.
+    for model in (main, check):
+        result = judged.loc[model, "result"]
+        if not result.startswith("not supported"):
+            sys.exit(f"The title of chart 9 was written for a goalkeeper part that is not supported with {model}, "
+                     f"but the result is now '{result}'. Rewrite the title in src/04_charts.py.")
+    juve = teams[(teams["model"] == main) & (teams["team"] == TEAM)].iloc[0]
+    expected, goals = float(juve["my_xg_conceded"]), int(juve["goals_conceded_from_shots"])
+    steps = [float(juve["shots_part"]), float(juve["goalkeeper_part"])]
+    # "Partly": both parts are below zero, so each is only a part of the gap.
+    if max(steps) >= 0:
+        sys.exit("The title of chart 9 says 'partly': both parts are below zero. That is no longer so. "
+                 "Rewrite the title in src/04_charts.py.")
+    if abs(steps[1] - float(judged.loc[main, "value"])) > 1e-9:
+        sys.exit("In results/post_shot_*.csv, Juventus's goalkeeper part is not the same in the teams and the tests.")
+    # My xG and the two parts must lead to the goals. Each is rounded to 4 decimals, so a difference of up to
+    # 0.00015 (three numbers) is only rounding.
+    if abs(expected + sum(steps) - goals) > 0.00015:
+        sys.exit("In results/post_shot_teams.csv, the two parts do not lead from my xG to the goals conceded.")
+    # The chart shows the values with two decimals (one is not enough here). Those must add up too, or a reader
+    # who adds them up finds another total.
+    if abs(sum(float(f"{value:.2f}") for value in (expected, *steps)) - goals) > 1e-9:
+        sys.exit("With two decimals, the values on chart 9 do not add up. Show more decimals in src/04_charts.py.")
+    share = float(judged.loc[main, "share_of_replays_at_or_below"])
+
+    title = "Was it the goalkeepers? Partly, but chance can explain their part"
+    subtitle = (
+        "Post-shot xG: the chance of a goal from my xG and where each shot on target was going. "
+        f"In {N_REPLAYS:,} replays of the shots on target, {share:.1%} end with {goals} goals or fewer; "
+        f"far fewer would need under {FAR_FEWER_SHARE:.0%} (rule fixed in advance)."
+    )
+    fig, ax = new_chart(title, subtitle, plot_in=2.5, left_in=2.2, bottom_in=0.7, logo=logo)
+
+    # From the top: what my xG expected (grey, as the league on charts 4 and 6: my xG is fitted on the other
+    # teams' shots), the two steps, and the goals conceded. Each step starts where the bar above ended, and a thin
+    # dashed line joins them.
+    names = ["Expected by my xG", "Where the shots went", "The goalkeepers", "Goals conceded"]
+    levels = [expected, expected + steps[0], goals]  # where each bar leaves the value
+    starts = [0.0, levels[1], levels[2], 0.0]
+    ends = [expected, levels[0], levels[1], goals]
+    colours = [OTHER_COLOUR] + [TEAM_COLOUR] * 3
+    rows = list(range(len(names)))
+    height = 0.55
+    ax.barh(rows, [end - start for start, end in zip(starts, ends)], left=starts, height=height,
+            color=colours, linewidth=0, zorder=3)
+    for row, x in enumerate(levels):
+        ax.plot([x, x], [row + height / 2, row + 1 - height / 2], color=INK_MUTED, linewidth=1,
+                linestyle=(0, (2, 2)), zorder=2)
+    ax.set_yticks(rows, names)
+    ax.invert_yaxis()  # my xG at the top, the goals at the bottom
+    for label in ax.get_yticklabels():
+        if label.get_text() == names[-1]:
+            label.set_color(INK)
+            label.set_fontweight("bold")
+
+    # The values, as on chart 6: the two totals at the right end of their bars, each step at the end it moves to.
+    ax.annotate(f"{expected:.2f}", (expected, 0), xytext=(6, 0), textcoords="offset points", ha="left",
+                va="center", fontsize=LABEL_PT, color=INK_SECONDARY)
+    for row, step in enumerate(steps, start=1):
+        ax.annotate(f"{step:.2f}".replace("-", "−"), (levels[row], row), xytext=(-6, 0), textcoords="offset points",
+                    ha="right", va="center", fontsize=LABEL_PT, color=INK, fontweight="bold")
+    ax.annotate(f"{goals}", (goals, len(names) - 1), xytext=(6, 0), textcoords="offset points", ha="left",
+                va="center", fontsize=LABEL_PT, color=INK, fontweight="bold")
+
+    ax.set_xlim(0, expected * 1.2)
+    ax.xaxis.set_major_locator(MultipleLocator(5))
+    ax.grid(axis="x", color=GRID, linewidth=0.8)
+    ax.set_xlabel("Goals conceded in the season  (← fewer)", fontsize=LABEL_PT, color=INK_SECONDARY)
     return fig
 
 

@@ -200,3 +200,20 @@ def test_each_goalkeeper_gets_the_shots_on_target_faced_the_goals_and_the_post_s
         index=pd.Index(["K1", "K2", post_shot.NOT_SHOWN], name="goalkeeper"),
     )
     pd.testing.assert_frame_equal(table, expected, check_dtype=False)
+
+
+def test_the_most_goals_that_would_still_count_as_far_fewer():
+    # The share of the replays, or the exact chance, that ends with 0, 1, 2 or 3 goals or fewer.
+    shares = [0.01, 0.04, 0.05, 0.30]
+    # "Under" is strict, as in the rule: a share equal to the line does not count.
+    assert post_shot.most_goals_far_fewer(shares, 0.05) == 1
+    assert post_shot.most_goals_far_fewer(shares, 0.051) == 2
+    assert post_shot.most_goals_far_fewer(shares, 0.5) == 3
+    # If even no goal at all would not count, there is no such number, and the calculation stops.
+    with pytest.raises(ValueError):
+        post_shot.most_goals_far_fewer(shares, 0.01)
+    # A share of goals "or fewer" can only rise with the goals: anything else is a mistake upstream.
+    with pytest.raises(ValueError):
+        post_shot.most_goals_far_fewer([0.02, 0.01, 0.3], 0.05)
+    # But each exact chance is added up on its own, so near 1 the last digit can fall by rounding alone.
+    assert post_shot.most_goals_far_fewer([0.01, 0.04, 1.0, 1.0 - 1e-16], 0.05) == 1

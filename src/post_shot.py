@@ -32,6 +32,7 @@ POST_INPUTS = [LOG_ODDS, "side", "height", "side squared", "height squared", "si
 
 # The name given to a shot whose freeze frame shows no goalkeeper.
 NOT_SHOWN = "no goalkeeper in the frame"
+ROUNDING = 1e-12  # a fall in a share of goals 'or fewer' this small is rounding, not a mistake
 
 
 def on_target(outcomes: pd.Series) -> pd.Series:
@@ -221,3 +222,19 @@ def goalkeeper_table(keepers: pd.Series, goals, post_xg) -> pd.DataFrame:
     table["goals_minus_post_shot_xg"] = table["goals_conceded"] - table["post_shot_xg_faced"]
     table = table.reset_index().sort_values(["shots_on_target_faced", "goalkeeper"], ascending=[False, True])
     return table.set_index("goalkeeper")
+
+
+def most_goals_far_fewer(shares_at_or_below, share: float) -> int:
+    """The most goals that would still have counted as far fewer (shown, not judged; like D17's limit).
+
+    shares_at_or_below[g] is the share of the replays, or the exact chance, that ends with g goals or fewer, for
+    g = 0, 1, 2, ... The answer is the largest g whose share is under `share`. "Under" is strict, as in the rule.
+    """
+    shares = np.asarray(shares_at_or_below, dtype=float)
+    # Each exact chance is added up on its own, so near 1 the last digit can fall by rounding alone.
+    if (np.diff(shares) < -ROUNDING).any():
+        raise ValueError("A share of goals 'or fewer' cannot fall as the goals rise.")
+    under = np.flatnonzero(shares < share)
+    if len(under) == 0:
+        raise ValueError("Even no goal at all would not have counted as far fewer.")
+    return int(under[-1])  # the shares only rise, so the goals that count are 0 to this one

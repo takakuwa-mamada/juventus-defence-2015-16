@@ -212,15 +212,23 @@ def judge(name: str, table: pd.DataFrame, team_post: np.ndarray) -> dict:
     """The judgement of PLAN.md section 6f for TEAM with one post-shot xG.
 
     team_post is the post-shot xG of TEAM's shots on target, in the order of the files. The row also shows
-    the exact chance that the replays estimate (shown, not judged; D48), and TEAM's rank (shown, not judged).
+    the exact chance that the replays estimate (shown, not judged; D48), TEAM's rank (shown, not judged), and the
+    most goals that would still have counted as far fewer, by the replays and by the exact chance (shown, not
+    judged; like the limit of section 6, D57).
     """
     goals = int(table.loc[TEAM, "goals_conceded_from_shots"])
-    share = float((metrics.replay_goals(team_post, N_REPLAYS, SEED) <= goals).mean())
+    replays = metrics.replay_goals(team_post, N_REPLAYS, SEED)
+    share = float((replays <= goals).mean())
     exact = own_xg.chance_at_or_below(team_post, goals)
     # The share of the replays moves around the exact chance by about this much (one standard deviation).
     # Four times as much would mean that the two were not worked out from the same shots.
     if abs(share - exact) > 4 * np.sqrt(exact * (1 - exact) / N_REPLAYS):
         sys.exit(f"Stopped: with {name}, the replays ({share:.4f}) are too far from the exact chance ({exact:.4f}).")
+    every_goals = range(len(team_post) + 1)
+    limit = post_shot.most_goals_far_fewer([(replays <= g).mean() for g in every_goals], FAR_FEWER_SHARE)
+    exact_limit = post_shot.most_goals_far_fewer(
+        [own_xg.chance_at_or_below(team_post, g) for g in every_goals], FAR_FEWER_SHARE
+    )
     return {
         "part": PART,
         "model": name,
@@ -229,6 +237,8 @@ def judge(name: str, table: pd.DataFrame, team_post: np.ndarray) -> dict:
         "rank_of_20": table.loc[TEAM, "rank_goalkeeper_part"],
         "share_of_replays_at_or_below": share,
         "exact_chance_at_or_below": exact,
+        "most_goals_far_fewer": limit,
+        "most_goals_far_fewer_exact": exact_limit,
         "rule": RULE,
         "result": SUPPORTED if share < FAR_FEWER_SHARE else NOT_SUPPORTED,
     }
@@ -279,9 +289,10 @@ def tests_table(rows: dict[str, dict]) -> pd.DataFrame:
     )
     frame = pd.DataFrame(table, columns=[
         "part", "model", "measure", "value", "rank_of_20", "share_of_replays_at_or_below", "exact_chance_at_or_below",
-        "rule", "result", "compared", "note",
+        "most_goals_far_fewer", "most_goals_far_fewer_exact", "rule", "result", "compared", "note",
     ])
-    frame["rank_of_20"] = frame["rank_of_20"].astype("Int64")  # whole numbers, empty where there is no rank
+    for column in ("rank_of_20", "most_goals_far_fewer", "most_goals_far_fewer_exact"):
+        frame[column] = frame[column].astype("Int64")  # whole numbers, empty on the row of my expectation
     return frame
 
 
