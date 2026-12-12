@@ -1,0 +1,41 @@
+model,team,shots_conceded,shots_on_target_conceded,goals_conceded_from_shots,my_xg_conceded,post_shot_xg_conceded,goals_minus_my_xg,shots_part,goalkeeper_part,rank_shots_part,rank_goalkeeper_part
+post-shot xG,AC Milan,458,142,38,36.4905,36.3232,1.5095,-0.1673,1.6768,12,13
+post-shot xG,AS Roma,431,144,32,35.7523,39.0712,-3.7523,3.3190,-7.0712,18,3
+post-shot xG,Atalanta,467,151,41,42.3934,39.5351,-1.3934,-2.8583,1.4649,4,12
+post-shot xG,Bologna,478,148,37,46.1937,45.6970,-9.1937,-0.4967,-8.6970,10,2
+post-shot xG,Carpi,506,165,51,44.9871,46.7410,6.0129,1.7540,4.2590,15,15
+post-shot xG,Chievo,600,175,41,47.4430,45.1575,-6.4430,-2.2855,-4.1575,5,4
+post-shot xG,Empoli,537,162,46,45.7348,47.8425,0.2652,2.1077,-1.8425,16,8
+post-shot xG,Fiorentina,351,113,41,32.8942,32.8016,8.1058,-0.0926,8.1984,13,20
+post-shot xG,Frosinone,769,218,68,65.6491,61.4529,2.3509,-4.1962,6.5471,2,18
+post-shot xG,Genoa,513,167,44,49.7673,45.0557,-5.7673,-4.7116,-1.0557,1,9
+post-shot xG,Hellas Verona,522,172,55,52.5162,52.3265,2.4838,-0.1897,2.6735,11,14
+post-shot xG,Inter Milan,470,147,32,43.1018,41.7373,-11.1018,-1.3645,-9.7373,8,1
+post-shot xG,Juventus,345,94,16,23.4754,19.5276,-7.4754,-3.9478,-3.5276,3,5
+post-shot xG,Lazio,424,150,46,37.6720,40.2135,8.3280,2.5415,5.7865,17,17
+post-shot xG,Napoli,343,85,28,25.2197,23.3651,2.7803,-1.8546,4.6349,6,16
+post-shot xG,Palermo,612,194,56,50.8480,58.3689,5.1520,7.5208,-2.3689,20,7
+post-shot xG,Sampdoria,599,196,53,57.2174,56.3895,-4.2174,-0.8279,-3.3895,9,6
+post-shot xG,Sassuolo,478,142,36,37.4051,35.9132,-1.4051,-1.4920,0.0868,7,10
+post-shot xG,Torino,445,140,45,35.8990,37.1022,9.1010,1.2032,7.8978,14,19
+post-shot xG,Udinese,529,162,52,46.9066,51.1964,5.0934,4.2898,0.8036,19,11
+post-shot xG with the goalkeeper's position (check),AC Milan,458,142,38,36.4905,35.7787,1.5095,-0.7119,2.2213,10,12
+post-shot xG with the goalkeeper's position (check),AS Roma,431,144,32,35.7523,38.0181,-3.7523,2.2658,-6.0181,16,3
+post-shot xG with the goalkeeper's position (check),Atalanta,467,151,41,42.3934,38.7254,-1.3934,-3.6680,2.2746,3,14
+post-shot xG with the goalkeeper's position (check),Bologna,478,148,37,46.1937,46.2307,-9.1937,0.0369,-9.2307,11,2
+post-shot xG with the goalkeeper's position (check),Carpi,506,165,51,44.9871,47.3905,6.0129,2.4034,3.6095,17,15
+post-shot xG with the goalkeeper's position (check),Chievo,600,175,41,47.4430,44.0547,-6.4430,-3.3883,-3.0547,4,5
+post-shot xG with the goalkeeper's position (check),Empoli,537,162,46,45.7348,47.4499,0.2652,1.7151,-1.4499,14,8
+post-shot xG with the goalkeeper's position (check),Fiorentina,351,113,41,32.8942,33.8519,8.1058,0.9577,7.1481,12,19
+post-shot xG with the goalkeeper's position (check),Frosinone,769,218,68,65.6491,63.3081,2.3509,-2.3410,4.6919,6,18
+post-shot xG with the goalkeeper's position (check),Genoa,513,167,44,49.7673,43.6495,-5.7673,-6.1179,0.3505,1,10
+post-shot xG with the goalkeeper's position (check),Hellas Verona,522,172,55,52.5162,54.3408,2.4838,1.8246,0.6592,15,11
+post-shot xG with the goalkeeper's position (check),Inter Milan,470,147,32,43.1018,42.1364,-11.1018,-0.9654,-10.1364,9,1
+post-shot xG with the goalkeeper's position (check),Juventus,345,94,16,23.4754,18.5887,-7.4754,-4.8867,-2.5887,2,6
+post-shot xG with the goalkeeper's position (check),Lazio,424,150,46,37.6720,42.3021,8.3280,4.6301,3.6979,19,16
+post-shot xG with the goalkeeper's position (check),Napoli,343,85,28,25.2197,23.4244,2.7803,-1.7952,4.5756,7,17
+post-shot xG with the goalkeeper's position (check),Palermo,612,194,56,50.8480,59.0866,5.1520,8.2386,-3.0866,20,4
+post-shot xG with the goalkeeper's position (check),Sampdoria,599,196,53,57.2174,54.7947,-4.2174,-2.4227,-1.7947,5,7
+post-shot xG with the goalkeeper's position (check),Sassuolo,478,142,36,37.4051,36.4244,-1.4051,-0.9808,-0.4244,8,9
+post-shot xG with the goalkeeper's position (check),Torino,445,140,45,35.8990,36.9173,9.1010,1.0183,8.0827,13,20
+post-shot xG with the goalkeeper's position (check),Udinese,529,162,52,46.9066,49.7512,5.0934,2.8446,2.2488,18,13

@@ -1,0 +1,5 @@
+model,goalkeeper,shots_on_target_faced,goals_conceded,post_shot_xg_faced,goals_minus_post_shot_xg
+post-shot xG,Gianluigi Buffon,89,14,18.1942,-4.1942
+post-shot xG,Norberto Murara Neto,5,2,1.3334,0.6666
+post-shot xG with the goalkeeper's position (check),Gianluigi Buffon,89,14,17.2670,-3.2670
+post-shot xG with the goalkeeper's position (check),Norberto Murara Neto,5,2,1.3217,0.6783

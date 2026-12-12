@@ -1,0 +1,18 @@
+model,input,average,standard_deviation,coefficient
+post-shot xG,constant,,,-1.4478
+post-shot xG,log-odds of my xG,-2.4610,1.4591,1.4750
+post-shot xG,side,1.8321,1.0957,0.1497
+post-shot xG,height,0.9511,0.7026,-0.3009
+post-shot xG,side squared,4.5574,4.1748,0.9705
+post-shot xG,height squared,1.3981,1.6381,0.5233
+post-shot xG,side times height,1.7097,1.7625,0.0266
+post-shot xG with the goalkeeper's position (check),constant,,,-1.4626
+post-shot xG with the goalkeeper's position (check),log-odds of my xG,-2.4610,1.4591,1.3794
+post-shot xG with the goalkeeper's position (check),side,1.8321,1.0957,0.1921
+post-shot xG with the goalkeeper's position (check),height,0.9511,0.7026,-0.1642
+post-shot xG with the goalkeeper's position (check),side squared,4.5574,4.1748,1.0062
+post-shot xG with the goalkeeper's position (check),height squared,1.3981,1.6381,0.4831
+post-shot xG with the goalkeeper's position (check),side times height,1.7097,1.7625,-0.0231
+post-shot xG with the goalkeeper's position (check),goalkeeper off the line,2.7009,2.0536,0.1940
+post-shot xG with the goalkeeper's position (check),goalkeeper in the way,0.9508,0.2164,-0.3258
+post-shot xG with the goalkeeper's position (check),no goalkeeper in the frame,0.0007,0.0255,-0.0384

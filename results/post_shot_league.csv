@@ -1,0 +1,6 @@
+model,shots_on_target,goals,xg_sum,log_loss,auc
+"the share of goals among the shots on target, for every shot on target",3067,858,858.0000,0.5927,0.5000
+"my xG, as it is",3067,858,416.0907,0.5946,0.7713
+"my xG alone, fitted on the shots on target",3067,858,856.3249,0.4946,0.7711
+post-shot xG,3067,858,855.8179,0.4070,0.8628
+post-shot xG with the goalkeeper's position (check),3067,858,856.2241,0.3968,0.8706
