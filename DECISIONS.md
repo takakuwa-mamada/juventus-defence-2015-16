@@ -1071,3 +1071,37 @@ Choices made by the AI assistant, listed here for my review:
 - `run_all.py` twice: the second run gave the same 41 output files as the first, byte for byte. Against the last commit, only `results/data_manifest.csv` (1,140 more rows) and two numbers in the README (the files and the size of the download) changed. The other tables, the charts, the summaries and the PDFs are the same.
 
 Not done yet: the README says that a rerun from a clean start was checked (D51). That check was made before M13. The README is updated in a later step of M13.
+
+## D61 · 2026-12-14 · The five best defences judged, and the details decided while writing the code (M13, step 2)
+
+The rules of PLAN.md section 6g were published before any of their numbers was calculated for any team (D59).
+
+**What came out** (`results/leagues_tests.csv`, `results/leagues_teams.csv`):
+- Juventus: "fewer shots" and "weaker chances" are supported (no random set was as low on either), and "fewer goals than xG" is not (24.73% of the replays, as in section 6). So Juventus itself comes out "the same way as Juventus".
+- Atlético Madrid: "fewer shots" (0.10% of the sets) and "weaker chances" (0.00%) are supported, but "fewer goals than xG" is supported too (4.02% of the replays; the exact chance is 4.37%). Not the same way.
+- Manchester United: "fewer shots" is supported (0.54%), but "weaker chances" is not (37.13%). Not the same way.
+- Tottenham Hotspur: "fewer shots" (1.79%) and "weaker chances" (2.28%) are supported, and "fewer goals than xG" is not (24.97%). The same way.
+- Paris Saint-Germain: "fewer shots" (0.18%) and "weaker chances" (0.00%) are supported, and "fewer goals than xG" is not (12.00%). The same way.
+- So 2 of the 4 other teams conceded few goals in the same way as Juventus, and my expectation ("some": 1 to 3 of the 4) is met.
+- The check, with xG matched to each league, gives the same judgement for all five teams (for example, Atlético Madrid 2.44% and Paris Saint-Germain 6.76%). The exact chances give the same judgements as the replays, so the table has no note.
+- At the line of 5% / 15 (0.33%), the judgements still supported are "fewer shots" and "weaker chances" of Juventus, Atlético Madrid and Paris Saint-Germain. Tottenham Hotspur's two (1.79% and 2.28%) and Atlético Madrid's "fewer goals than xG" (4.02%) do not pass it, so the labels of these two teams rest on judgements made at 5% (PLAN.md section 8).
+
+Choices made by the AI assistant while writing the code, which the rules did not fix, listed here for my review. All of them were written down (outside the repository) before the first result for any team was calculated.
+- The team-matches of each league are in the order of steps 3b and 3d: the home teams of all the matches, by date, then the away teams. For Juventus, the random sets of "weaker chances" are then the very sets of section 6b.
+- "Fewer shots" takes the first team-matches of each random order with `where_how.random_sets`, by giving every team-match a count of 1. With the same seed, this draws the same orders as the sets of "weaker chances", as the rules ask (a test checks this). These sets have as many team-matches as the team played, so their shots are compared as whole numbers, and a tie counts as "as few".
+- A set's xG per shot is all its xG divided by all its shots, as in section 6b.
+- The replays use each team's non-penalty shots in the order of step 3. As in step 3f, the code stops if Juventus's share differs from `results/hypothesis_tests.csv`; as in step 3e, it stops if a share is more than four times its usual spread away from its exact chance.
+- The check uses each league's goals per xG before rounding. Few shots reach a matched xG above 1: 1 in Serie A, 3 in La Liga, 1 in the Premier League and 7 in Ligue 1 (printed by step 3g).
+- The rank on each row of `results/leagues_tests.csv` is that of the part, as D59 says: 1 is the team furthest below its league in that part, and the gap ranks by goals per match. The rank of the measure itself can differ, since the parts are in goals per match: the same ratio of shots is worth more goals for a team that concedes more. For example, Juventus's shots per match are the 2nd lowest of Serie A, but its fewer-shots part is the 3rd. `results/leagues_teams.csv` has both ranks for every team.
+- The share of each part in the gap is shown for the five teams only, in `results/leagues_tests.csv`.
+- Step 3g now compares Serie A with `results/team_metrics.csv` team by team, not only the league's sums as in D60: the same matches, shots, goals, own goals and opponents' possessions, and the same xG to the 4 decimals of that table.
+- The five teams are found again from the final scores with the code of data check 5, and the code stops if Serie A's is not Juventus.
+- My expectation is in `src/config.py`: 1 to 3 of the 4 other teams.
+- As in D48, a note would say what changes if the exact chances were used instead of the replays. Nothing changes here.
+- The code is in `src/leagues.py` (4 more tests in `tests/test_leagues.py`, with answers worked out by hand; 63 tests in all) and `src/03g_leagues.py`. The two tables of step 1 do not change.
+
+**Checked outside the repository.**
+- A recount of both tables from the raw files, with plain Python and none of the project's code: the parts with the logarithmic mean written out, the ranks by counting, one random order per set cut in the two ways, the replays drawn one at a time, and the exact chances with the Fourier transform. Every number of both tables agrees to its 4 decimals, and so do the judgements, the labels, my expectation and the list at 5% / 15.
+- For Juventus, all 10,000 sets of "weaker chances" are the same as those of step 3b (from 19 to 36 team-matches, and 345 to 380 shots).
+- Copies of `src/leagues.py` with one mistake each (8 in all) were each caught by the new tests. Copies of step 3g with one mistake each, run on the real data: with Juventus's shots in another order, with penalties in the teams' numbers, with the exact chance of other shots, or with another team as Serie A's best defence, the run stops; with the team-matches in another order, it runs, and the recount finds different shares. The copy without a mistake writes the same four tables.
+- `run_all.py` twice: the second run gave the same 43 output files as the first, byte for byte. Against the last commit, only the two new tables were added. The other tables, the charts, the README, the summaries and the PDFs are the same.

@@ -87,6 +87,9 @@ MOSTLY_BEFORE_THE_FINAL_THIRD = 2 / 3
 # The question on three more leagues (PLAN.md section 6g, D58-D59): the same season of three more leagues,
 # found by name like Serie A, with the same random seed, numbers of random sets and replays, and 5% line.
 OTHER_LEAGUES = ("La Liga", "Premier League", "Ligue 1")
+# My expectation (D59): "some" of the four other best defences conceded few goals in the same way as
+# Juventus, which means 1, 2 or 3 of the 4.
+SOME_OF_THE_OTHERS = (1, 3)
 # The open data has 377 of Ligue 1's 380 matches. Data check 2 passes for Ligue 1 only if exactly these
 # (home, away) matches are missing (PLAN.md section 6g).
 MISSING_MATCHES = {

@@ -5,6 +5,7 @@ Run from the project root:
 """
 import json
 
+import numpy as np
 import pandas as pd
 import pytest
 
@@ -126,3 +127,46 @@ def test_best_defence_checks_add_the_matches_that_are_not_in_the_open_data():
     # The teams typed in must be the ones with the fewest goals conceded per match.
     assert not checks.check_best_defences(table, reference, chosen=["Q"]).passed
     assert not checks.check_best_defences(table, reference, chosen=["P", "Q"]).passed
+
+
+def test_team_table_splits_each_gap_into_three_parts_against_its_league():
+    # Two teams, 2 matches each. The league, all 4 team-matches together: 10 shots per team-match,
+    # 0.075 xG per shot, 4/3 goals per xG, 1 goal per team-match.
+    conceded = pd.DataFrame(
+        {"matches": [2, 2], "shots": [10, 30], "xg": [1.0, 2.0], "goals": [1, 3], "own_goals": [0, 1]},
+        index=pd.Index(["A", "B"], name="team"),
+    )
+    table = leagues.team_table(conceded, pd.Series({"B": 180, "A": 200}))
+    a, b = table.loc["A"], table.loc["B"]
+    assert (a.shots_per_match, a.xg_per_shot, a.goals_per_xg, a.goals_per_match) == pytest.approx((5, 0.1, 1, 0.5))
+    assert a.opponent_possessions_per_match == 100 and b.opponent_possessions_per_match == 90
+    # A conceded 0.5 goals per match fewer than its league: half the shots, so its whole gap is the shots
+    # part; its better chances and its fewer goals per xG cancel out. Worked out by hand with logarithms.
+    assert (a.gap, a.shots_part, a.chances_part, a.goals_part) == pytest.approx((-0.5, -0.5, 0.207519, -0.207519), abs=1e-6)
+    assert (b.gap, b.shots_part, b.chances_part, b.goals_part) == pytest.approx((0.5, 0.5, -0.145244, 0.145244), abs=1e-6)
+    # Ranks in the league: 1 is the lowest, so the furthest below the league in a part.
+    assert (a.rank_shots_per_match, a.rank_xg_per_shot, a.rank_goals_per_xg) == (1, 2, 1)
+    assert (a.rank_shots_part, a.rank_chances_part, a.rank_goals_part) == (1, 2, 1)
+    assert (a.rank_opponent_possessions_per_match, b.rank_opponent_possessions_per_match) == (2, 1)
+
+
+def test_fewer_shots_and_weaker_chances_sets_share_their_random_orders():
+    shots = np.array([5, 0, 3, 7, 2, 4, 6, 1])  # shots conceded in 8 team-matches
+    first, until = leagues.random_sets(shots, n_played=3, target=12, n_sets=200, seed=1)
+    for a, b in zip(first, until):
+        assert len(a) == 3  # "fewer shots": as many team-matches as the team played
+        assert shots[b].sum() >= 12 and shots[b[:-1]].sum() < 12  # "weaker chances": until the target
+        shorter, longer = (a, b) if len(a) <= len(b) else (b, a)
+        assert np.array_equal(longer[: len(shorter)], shorter)  # the same random order, cut at another place
+    assert len({tuple(a.tolist()) for a in first}) > 1
+
+
+def test_matched_xg_scales_each_shot_and_sets_any_result_above_1_to_1():
+    assert leagues.matched_xg(np.array([0.5, 0.96, 0.02]), 1.05) == pytest.approx([0.525, 1.0, 0.021])
+
+
+def test_the_same_way_as_juventus_is_fewer_shots_and_weaker_chances_but_not_fewer_goals_than_xg():
+    assert leagues.same_way_as_juventus(fewer_shots=True, weaker_chances=True, fewer_goals=False)
+    assert not leagues.same_way_as_juventus(fewer_shots=True, weaker_chances=True, fewer_goals=True)
+    assert not leagues.same_way_as_juventus(fewer_shots=True, weaker_chances=False, fewer_goals=False)
+    assert not leagues.same_way_as_juventus(fewer_shots=False, weaker_chances=True, fewer_goals=False)
