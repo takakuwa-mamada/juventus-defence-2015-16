@@ -1105,3 +1105,19 @@ Choices made by the AI assistant while writing the code, which the rules did not
 - For Juventus, all 10,000 sets of "weaker chances" are the same as those of step 3b (from 19 to 36 team-matches, and 345 to 380 shots).
 - Copies of `src/leagues.py` with one mistake each (8 in all) were each caught by the new tests. Copies of step 3g with one mistake each, run on the real data: with Juventus's shots in another order, with penalties in the teams' numbers, with the exact chance of other shots, or with another team as Serie A's best defence, the run stops; with the team-matches in another order, it runs, and the recount finds different shares. The copy without a mistake writes the same four tables.
 - `run_all.py` twice: the second run gave the same 43 output files as the first, byte for byte. Against the last commit, only the two new tables were added. The other tables, the charts, the README, the summaries and the PDFs are the same.
+
+## D62 · 2026-12-14 · Chart 10 (M13, step 3)
+
+Decided after the results, as PLAN.md section 4 planned for M13. As in D57, I asked the AI assistant to keep going without asking me about details, so the AI assistant chose the chart, and its choices are listed here for my review.
+
+**Chart 10** (`results/charts/10_leagues.png`): one bar for each of the five best defences, Juventus at the top, then in the order of `results/leagues_tests.csv`. Each bar goes from 0 to the team's gap to its own league in goals per match, and is split into the three parts: fewer shots, weaker chances and fewer goals than xG. A part that the rule supports is solid; a part within chance is light and hatched, so the judgement is not told by colour alone. On the right, "yes" or "no" answers whether the team conceded few goals in the same way as Juventus. The title gives the answer, with the number of teams from the table.
+
+Choices made by the AI assistant:
+- One chart for the five teams, not a bridge for each (as charts 4 to 6 and 9): five bridges would not fit on one chart, and the question is about how the teams compare.
+- The colours of the three parts were checked with a palette checker, also for colour-blind readers. The weaker-chances part keeps Juventus orange. The goals part is purple, not grey: in the checker, grey did not count as a colour of its own.
+- The values on the chart are the gaps only. The parts, their shares of the gap and the judgements are in `results/leagues_tests.csv`.
+- The chart does not show the line of 5% / 15 (D61). It needs a sentence, which goes in the README.
+- The footer names the four leagues, since this chart is not about Serie A only.
+- The code stops if Juventus is not first in the table, if a part is not below zero (the bars are drawn to the left of 0), if a team's parts do not add up to its gap, if a team's "yes" or "no" does not follow from its three judgements, or if my expectation's count is not the number of "yes" among the four other teams.
+
+**Checked outside the repository.** Tables with one mistake each (6 in all) were given to the chart code: each one stops it with the message written for it, and a table with one "yes" fewer draws the chart with the title "One of the four ...". At the width of a phone (309 pixels, D27), the text can still be read.

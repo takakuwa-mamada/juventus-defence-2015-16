@@ -72,6 +72,9 @@ TITLE_CHARS, SUBTITLE_CHARS = 34, 51  # characters per line before a line break 
 FOOTER_IN = 0.6
 DPI = 200
 CREDIT = f"Data: StatsBomb · {COMPETITION_NAME} {SEASON_NAME} · penalties excluded"
+# Chart 10: one colour for each part of the gap (checked with a palette checker on 2026-12-14, also for
+# colour-blind readers). The weaker-chances part keeps Juventus orange, as on charts 4 and 5.
+PART_COLOURS = {"fewer shots": "#3f86d6", "weaker chances": TEAM_COLOUR, "fewer goals than xG": "#7a5cb8"}
 
 
 def main() -> int:
@@ -95,6 +98,7 @@ def main() -> int:
     where_how_distances = pd.read_csv(RESULTS_DIR / "where_how_distances.csv", encoding="utf-8")
     post_shot_teams = pd.read_csv(RESULTS_DIR / "post_shot_teams.csv", encoding="utf-8")
     post_shot_tests = pd.read_csv(RESULTS_DIR / "post_shot_tests.csv", encoding="utf-8")
+    leagues_tests = pd.read_csv(RESULTS_DIR / "leagues_tests.csv", encoding="utf-8")
     if not LOGO_FILE.exists():
         sys.exit(f"StatsBomb's logo is missing ({LOGO_FILE}). Run src/01_download.py first.")
     logo = mpimg.imread(LOGO_FILE)
@@ -109,6 +113,7 @@ def main() -> int:
     save(own_xg_chart(table, own_xg_teams, own_xg_tests, logo), "7_own_xg.png")
     save(distance_chart(where_how_distances, where_how_teams, where_how_tests, logo), "8_distance.png")
     save(goalkeeper_chart(post_shot_teams, post_shot_tests, logo), "9_goalkeepers.png")
+    save(leagues_chart(leagues_tests, logo), "10_leagues.png")
     return 0
 
 
@@ -673,13 +678,102 @@ def goalkeeper_chart(teams: pd.DataFrame, tests: pd.DataFrame, logo) -> Figure:
     return fig
 
 
+def leagues_chart(tests: pd.DataFrame, logo) -> Figure:
+    """Chart 10: the best defence of each league, its gap to its own league split into three parts, and whether
+    it conceded few goals in the same way as Juventus (PLAN.md 6g, D59, D61, D62)."""
+    parts = list(PART_COLOURS)
+    teams = tests.loc[tests["part"] == "gap", ["league", "team"]].values.tolist()
+    if teams[0][1] != TEAM:
+        sys.exit("Chart 10 shows Juventus first, but results/leagues_tests.csv does not start with Juventus.")
+    rows = []
+    for league, team in teams:
+        own = tests[(tests["league"] == league) & (tests["team"] == team)].set_index("part")
+        values = [float(own.loc[part, "part_of_gap"]) for part in parts]
+        gap = float(own.loc["gap", "part_of_gap"])
+        # The bar is drawn from 0 to the left, one part after the other: that needs every part below zero.
+        if max(values) >= 0:
+            sys.exit(f"Chart 10 draws every part below zero, but one of {team}'s parts is not. "
+                     "Change the chart in src/04_charts.py.")
+        # Each part is rounded to 4 decimals, so a difference of up to 0.0002 (four numbers) is only rounding.
+        if abs(sum(values) - gap) > 0.0002:
+            sys.exit(f"In results/leagues_tests.csv, {team}'s three parts do not add up to its gap.")
+        supported = [own.loc[part, "result"] == "supported" for part in parts]
+        same_way = own.loc["the same way as Juventus", "result"]
+        # The label on the right must say what the three judgements on the bar say.
+        if same_way.startswith("yes") != (supported[0] and supported[1] and not supported[2]):
+            sys.exit(f"In results/leagues_tests.csv, {team}'s label does not follow from its three judgements.")
+        rows.append((team, league, values, gap, supported, same_way.startswith("yes")))
+    n_same = sum(row[5] for row in rows[1:])
+    expected = tests.loc[tests["part"] == "my expectation"].iloc[0]
+    if int(round(float(expected["value"]))) != n_same:
+        sys.exit("In results/leagues_tests.csv, my expectation does not count the teams that the labels count.")
+    words = {0: "none", 1: "one", 2: "two", 3: "three", 4: "four"}
+    n_others = len(rows) - 1
+
+    title = f"{words[n_same].capitalize()} of the {words[n_others]} other best defences conceded few goals the same way"
+    subtitle = (
+        "Goals per match from non-penalty shots, against the team's own league. Solid: lower than chance can "
+        "explain (under 5%, rule fixed in advance); hatched: within chance. Same way as Juventus: shots and "
+        "chances solid, goals vs xG hatched."
+    )
+    fig, ax = new_chart(title, subtitle, plot_in=3.2, left_in=1.75, bottom_in=1.45, logo=logo,
+                        credit="Data: StatsBomb · 4 leagues 2015/16 · penalties excluded")
+
+    height = 0.55
+    for row, (team, league, values, gap, supported, _) in enumerate(rows):
+        right = 0.0
+        for part, value, is_supported in zip(parts, values, supported):
+            colour = PART_COLOURS[part]
+            # Within chance: a light fill with hatching in the part's colour, so it is not told by colour alone.
+            ax.barh(row, value, left=right, height=height, color=to_rgba(colour, 1.0 if is_supported else 0.25),
+                    linewidth=0, zorder=3)
+            if not is_supported:
+                ax.barh(row, value, left=right, height=height, fill=False, hatch="////", edgecolor=colour,
+                        linewidth=0, zorder=4)
+            right += value
+            # A thin gap of background colour between two parts.
+            ax.plot([right, right], [row - height / 2, row + height / 2], color=BACKGROUND, linewidth=1.5, zorder=5)
+        ax.annotate(f"{gap:.2f}".replace("-", "−"), (gap, row), xytext=(-5, 0), textcoords="offset points",
+                    ha="right", va="center", fontsize=LABEL_PT, color=INK_SECONDARY)
+    ax.set_yticks(range(len(rows)), [f"{team}\n{league}" for team, league, *_ in rows])
+    ax.invert_yaxis()  # Juventus at the top
+    for label in ax.get_yticklabels():
+        label.set_fontsize(TICK_PT - 1)
+        if label.get_text().startswith(TEAM):
+            label.set_color(INK)
+            label.set_fontweight("bold")
+
+    # On the right of 0: the answer for each team.
+    low = min(row[3] for row in rows)
+    ax.set_xlim(low * 1.4, -low * 0.42)
+    ax.text(0.02 * -low, -0.75, "Same way?", ha="left", va="center", fontsize=LABEL_PT, color=INK_SECONDARY)
+    for row, (*_, is_same) in enumerate(rows):
+        ax.text(0.06 * -low, row, "yes" if is_same else "no", ha="left", va="center", fontsize=LABEL_PT,
+                color=INK, fontweight="bold" if is_same else "normal")
+    ax.set_ylim(len(rows) - 0.5, -1.1)
+    ax.axvline(0, color=AXIS, linewidth=1, zorder=2)
+    ax.spines["left"].set_visible(False)
+    # Ticks only on the left of 0: the right is for the answers.
+    ax.set_xticks(np.arange(0, low * 1.4, -0.2), [f"{x:.1f}".replace("-", "−") for x in np.arange(0, low * 1.4, -0.2)])
+    ax.grid(axis="x", color=GRID, linewidth=0.8)
+    ax.set_xlabel("Goals per match vs its league  (← fewer)", fontsize=LABEL_PT, color=INK_SECONDARY)
+
+    handles = [Rectangle((0, 0), 1, 1, color=PART_COLOURS[part]) for part in parts]
+    handles.append(Rectangle((0, 0), 1, 1, facecolor=to_rgba(INK_MUTED, 0.25), hatch="////", edgecolor=INK_MUTED,
+                             linewidth=0))
+    names = ["Fewer shots", "Weaker chances", "Fewer goals than xG", "Hatched: within chance"]
+    ax.legend(handles, names, loc="upper left", bbox_to_anchor=(-0.42, -0.2), ncol=2, frameon=False,
+              fontsize=TICK_PT, handlelength=1.4, columnspacing=1.2)
+    return fig
+
+
 def ordinal(n: int) -> str:
     """3 -> '3rd', 5 -> '5th'. 11, 12 and 13 take 'th'."""
     suffix = "th" if n % 100 in (11, 12, 13) else {1: "st", 2: "nd", 3: "rd"}.get(n % 10, "th")
     return f"{n}{suffix}"
 
 
-def new_chart(title: str, subtitle: str, plot_in: float, left_in: float, bottom_in: float, logo):
+def new_chart(title: str, subtitle: str, plot_in: float, left_in: float, bottom_in: float, logo, credit=CREDIT):
     """A chart with a title, a subtitle, one plot, and a footer with the data credit and StatsBomb's logo.
 
     Sizes are set in inches, so the text has the same size on all the charts.
@@ -716,7 +810,7 @@ def new_chart(title: str, subtitle: str, plot_in: float, left_in: float, bottom_
     ax.set_axisbelow(True)
 
     # Footer: the data credit on the left and StatsBomb's logo on the right (D22).
-    fig.text(fx(SIDE_IN), fy(FOOTER_IN / 2), CREDIT, ha="left", va="center", fontsize=FOOTER_PT, color=INK_MUTED)
+    fig.text(fx(SIDE_IN), fy(FOOTER_IN / 2), credit, ha="left", va="center", fontsize=FOOTER_PT, color=INK_MUTED)
     logo_w = 1.1
     logo_h = logo_w * logo.shape[0] / logo.shape[1]
     logo_ax = fig.add_axes((fx(WIDTH_IN - SIDE_IN - logo_w), fy(FOOTER_IN / 2 - logo_h / 2), fx(logo_w), fy(logo_h)))
