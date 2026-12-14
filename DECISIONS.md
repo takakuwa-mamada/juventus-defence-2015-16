@@ -1121,3 +1121,19 @@ Choices made by the AI assistant:
 - The code stops if Juventus is not first in the table, if a part is not below zero (the bars are drawn to the left of 0), if a team's parts do not add up to its gap, if a team's "yes" or "no" does not follow from its three judgements, or if my expectation's count is not the number of "yes" among the four other teams.
 
 **Checked outside the repository.** Tables with one mistake each (6 in all) were given to the chart code: each one stops it with the message written for it, and a table with one "yes" fewer draws the chart with the title "One of the four ...". At the width of a phone (309 pixels, D27), the text can still be read.
+
+## D63 · 2026-12-14 · The question on three more leagues in the README, not in the one-page summaries (M13, step 4)
+
+Decided after the results, as PLAN.md section 4 planned for M13. As in D57, the AI assistant wrote the text in the same form as for the questions before, and its choices are listed here for my review.
+
+**README.** A new section, "Was it only Juventus?", after the one of the goalkeeper question: why the question is asked, the link to the rules fixed first, how the best defences are found (with the two teams level in the Premier League), the split and the judgements, the result with the reason for each "no", a table of the five teams, my expectation, the check, the stricter line and chart 10. The short answer and the So what get one sentence each.
+- The table and the sentences that depend on the results are written by `src/05_report.py` from `results/leagues_tests.csv`: the teams that conceded few goals in the same way, the reason for each "no", the teams level on goals, and the labels that would change with the stricter line.
+- The table gives Juventus's fewer shots as supported, while the first question said "not supported". A sentence explains why: the first rule asked for the fewest shots in the league; this one asks whether the shots were fewer than chance can explain.
+- "Close to the line": with the stricter line of 5% ÷ 15, Atlético Madrid would become "yes" and Tottenham Hotspur "no", so the count of the other teams would still be two. The text says that these two labels rest on judgements made at 5%.
+- Three limitations are new: each team is compared with its own league, Ligue 1 has matches missing, and the yes-or-no label (a part close to the line can change it, and "within chance" for the goals part does not mean that the goals were the same as the xG).
+- The sentence on the rerun from a clean start (D51) now says that it was checked before the three other leagues were added. That check was not made again for M13.
+- `src/05_report.py` stops if a fact that the text states is no longer true: for example, my expectation is met, the check gives the same judgements, the exact chances change none, every part is below its league, some label changes with the stricter line, La Liga had fewer shots per match than Serie A but a higher xG per shot, and Ligue 1 has matches missing, one of them Paris Saint-Germain's. "Ligue 1" may now be typed in the templates: it is a name, not a result.
+
+**The one-page summaries: unchanged**, as in D57. No sentence in them is wrong after M13: they are about Juventus. And neither has room for one more line (D57). The README's short answer gives the result.
+
+**Checked outside the repository.** Results with one mistake each (10 in all) were given to the new code of `src/05_report.py`: each one stops it with the fact written for it, and the original results pass. With Atlético Madrid's goals part made "not supported", the text names three teams and gives no reason for Atlético Madrid.

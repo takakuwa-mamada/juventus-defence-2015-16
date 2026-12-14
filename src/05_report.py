@@ -19,7 +19,8 @@ import pandas as pd
 
 from config import (
     DOCS_DIR, FAR_FEWER_SHARE, LOGO_URL, MIN_PLAYERS_IN_FRAME, MOST_OF_THE_HOW_PART, MOSTLY_BEFORE_THE_FINAL_THIRD,
-    N_ANGLE_GROUPS, N_DISTANCE_GROUPS, N_RANDOM_SETS, RESULTS_DIR, ROOT, SUPPORTED_SHARE, TEAM, TEMPLATES_DIR,
+    N_ANGLE_GROUPS, N_DISTANCE_GROUPS, N_RANDOM_SETS, RESULTS_DIR, ROOT, SOME_OF_THE_OTHERS, SUPPORTED_SHARE, TEAM,
+    TEMPLATES_DIR,
 )
 
 # Each template, and the file written from it.
@@ -30,7 +31,7 @@ OUTPUTS = {
 }
 PLACEHOLDER = re.compile(r"\{\{(\w+)\}\}")
 # Names and units that contain digits but are not results, so they may be typed in a template.
-TYPED_TERMS_ALLOWED = ["2015/16", "juventus-defence-2015-16", "per 100 ", "100 回あたり"]
+TYPED_TERMS_ALLOWED = ["2015/16", "Ligue 1", "juventus-defence-2015-16", "per 100 ", "100 回あたり"]
 # Japanese names for the teams that the Japanese summary may name. Any other team keeps StatsBomb's name.
 JAPANESE_NAMES = {"Napoli": "ナポリ"}
 # The parts of the second question that are judged (PLAN.md section 6b). The check is not a test of its own.
@@ -57,6 +58,9 @@ ALONE_ON_TARGET = "my xG alone, fitted on the shots on target"
 POST_SHOT_XG = "post-shot xG"
 POST_SHOT_CHECK = "post-shot xG with the goalkeeper's position (check)"
 POST_SHOT_TESTS = ["goalkeeper part"]
+# The question on three more leagues (PLAN.md section 6g): the three judged parts, in the order of the split.
+LEAGUE_PARTS = ["fewer shots", "weaker chances", "fewer goals than xG"]
+NUMBER_WORDS = {0: "none", 1: "one", 2: "two", 3: "three", 4: "four", 5: "five"}
 
 
 def main() -> int:
@@ -85,6 +89,10 @@ def main() -> int:
     post_shot_teams = read("post_shot_teams.csv")
     post_shot_league = read("post_shot_league.csv").set_index("model")
     post_shot_keepers = read("post_shot_goalkeepers.csv")
+    # The question on three more leagues.
+    leagues_tests = read("leagues_tests.csv")
+    leagues_league = read("leagues_league.csv").set_index("league")
+    leagues_teams = read("leagues_teams.csv")
 
     check_results(table, tests, checks)
     check_where_how(where_how_tests)
@@ -94,6 +102,7 @@ def main() -> int:
     check_own_xg(own_xg_tests, own_xg_teams, own_xg_league, table)
     check_post_shot(post_shot_tests, post_shot_teams, post_shot_league, post_shot_keepers, own_xg_teams)
     check_later_tests(where_how_tests, how_kinds_tests, entries_tests, own_xg_tests, post_shot_tests)
+    check_leagues(leagues_tests, tests, leagues_league, leagues_teams)
     values = values_for_text(table, tests, replays, checks, manifest)
     values.update(where_how_values(where_how_teams, where_how_tests))
     values.update(shot_distance_values(where_how_tests, where_how_distances))
@@ -102,6 +111,7 @@ def main() -> int:
     values.update(own_xg_values(own_xg_tests, own_xg_teams, own_xg_league, table))
     values.update(post_shot_values(post_shot_tests, post_shot_teams, post_shot_league, post_shot_keepers))
     values.update(later_tests_values())
+    values.update(leagues_values(leagues_tests))
 
     # Fill every template first, and write the files only if all of them are fine.
     texts = {}
@@ -505,6 +515,123 @@ def check_later_tests(where_how_tests: pd.DataFrame, how_kinds_tests: pd.DataFra
     for fact, holds in facts.items():
         if not holds:
             sys.exit(f"The text in templates/ says: {fact}. The results no longer show this. Rewrite the text.")
+
+
+def league_judgements(tests: pd.DataFrame) -> pd.DataFrame:
+    """One row for each best defence: its league, its gap, and for each judged part its value, the share it is
+    judged on and whether it is supported; its label; and the label with the stricter line of section 6g."""
+    line = float(tests.loc[tests["part"] == "5% / 15", "value"].item())
+    rows = []
+    for (league, team), own in tests.dropna(subset=["team"]).groupby(["league", "team"], sort=False):
+        own = own.set_index("part")
+        row = {"league": league, "team": team, "gap": float(own.loc["gap", "part_of_gap"]),
+               "same_way": own.loc["the same way as Juventus", "result"].startswith("yes")}
+        for part in LEAGUE_PARTS:
+            share = own.loc[part, "share_of_random_sets"]
+            share = own.loc[part, "share_of_replays_at_or_below"] if pd.isna(share) else share
+            row.update({f"{part} value": float(own.loc[part, "part_of_gap"]), f"{part} share": float(share),
+                        f"{part} supported": own.loc[part, "result"] == "supported",
+                        f"{part} strict": float(share) < line})
+        row["same_way_strict"] = (row["fewer shots strict"] and row["weaker chances strict"]
+                                  and not row["fewer goals than xG strict"])
+        rows.append(row)
+    return pd.DataFrame(rows)
+
+
+def check_leagues(tests: pd.DataFrame, first_tests: pd.DataFrame, league: pd.DataFrame, teams: pd.DataFrame) -> None:
+    """Stop if a result of the question on three more leagues (PLAN.md section 6g) is not the one that the text
+    was written for."""
+    five = league_judgements(tests)
+    juve = five.iloc[0]
+    checks = tests[tests["part"] == "fewer goals than xG (check)"]
+    expectation = tests.loc[tests["part"] == "my expectation", "result"].item()
+    n_ligue_1 = int((teams["league"] == "Ligue 1").sum())
+    facts = {
+        "Juventus comes first, and conceded few goals in the same way as itself": (
+            juve["team"] == TEAM and bool(juve["same_way"])
+        ),
+        # The first question asked for the fewest shots and said "not supported"; this one asks whether the shots
+        # were fewer than chance can explain. The README explains the difference.
+        "Juventus's fewer-shots part is supported here, although the fewest shots were not supported in the first "
+        "question": bool(juve["fewer shots supported"]) and first_tests.loc[
+            first_tests["part"].str.startswith("fewest"), "result"].item().startswith("not supported"),
+        "my expectation is met": expectation.startswith("met"),
+        "the check gives the same judgement for every team": bool(checks["note"].str.startswith("the same").all()),
+        "the exact chances change no judgement": not tests["note"].fillna("").str.contains("if the exact").any(),
+        "every part of every team is below its league": bool(
+            (five[[f"{part} value" for part in LEAGUE_PARTS]] < 0).all().all()),
+        "some label changes with the stricter line": bool((five["same_way"] != five["same_way_strict"]).any()),
+        "the other teams that conceded few goals in the same way are each from a different league": (
+            five.iloc[1:].loc[lambda f: f["same_way"], "league"].is_unique),
+        # The limitations give these as examples.
+        "La Liga had fewer shots per match than Serie A, but a higher xG per shot": (
+            league.loc["La Liga", "shots_per_team_match"] < league.loc["Serie A", "shots_per_team_match"]
+            and league.loc["La Liga", "xg_per_shot"] > league.loc["Serie A", "xg_per_shot"]),
+        "Ligue 1 has matches missing, one of them Paris Saint-Germain's": (
+            # Each of the n teams plays the n - 1 others at home and away.
+            league.loc["Ligue 1", "matches"] < n_ligue_1 * (n_ligue_1 - 1)
+            and teams.loc[teams["team"] == "Paris Saint-Germain", "matches"].item() < 2 * (n_ligue_1 - 1)),
+    }
+    for fact, holds in facts.items():
+        if not holds:
+            sys.exit(f"The text in templates/ says: {fact}. The results no longer show this. Rewrite the text.")
+
+
+def leagues_values(tests: pd.DataFrame) -> dict[str, str]:
+    """The values of the question on three more leagues (PLAN.md section 6g), already written as text."""
+    five = league_judgements(tests)
+    others = five.iloc[1:]
+    same = others.loc[others["same_way"], "team"].tolist()
+    line = float(tests.loc[tests["part"] == "5% / 15", "value"].item())
+
+    # Why each other team is not the same way, one sentence for each part that differs.
+    why_not = []
+    for _, row in others[~others["same_way"]].iterrows():
+        if not row["fewer shots supported"]:
+            why_not.append(f"{row['team']} did not face fewer shots than chance can explain.")
+        if not row["weaker chances supported"]:
+            why_not.append(f"{row['team']}'s chances were not weaker than chance can explain.")
+        if row["fewer goals than xG supported"]:
+            too = "faced fewer shots and weaker chances too, but " if (
+                row["fewer shots supported"] and row["weaker chances supported"]) else ""
+            why_not.append(f"{row['team']} {too}also conceded far fewer goals than its xG.")
+    # A league where two teams conceded the fewest goals.
+    tied = [names for _, names in five.groupby("league", sort=False)["team"] if len(names) > 1]
+    tied_text = " ".join(
+        f"In the {five.loc[five['team'] == names.iloc[0], 'league'].item()}, {and_list(names.tolist())} conceded "
+        "the same number of goals, so both are judged." for names in tied)
+    flips = five[five["same_way"] != five["same_way_strict"]]
+    n_strict = int(five.iloc[1:]["same_way_strict"].sum())
+
+    def cell(row: pd.Series, part: str) -> str:
+        value = f"{row[f'{part} value']:.2f}".replace("-", "−")
+        said = "supported" if row[f"{part} supported"] else "within chance"
+        return f"{value} · {said} ({row[f'{part} share']:.2%})"
+
+    lines = ["| Best defence | League | Gap | Fewer shots | Weaker chances | Fewer goals than xG | Same way? |",
+             "|---|---|--:|---|---|---|---|"]
+    for _, row in five.iterrows():
+        gap = f"{row['gap']:.2f}".replace("-", "−")
+        lines.append(f"| {row['team']} | {row['league']} | {gap} | "
+                     + " | ".join(cell(row, part) for part in LEAGUE_PARTS)
+                     + f" | {'yes' if row['same_way'] else 'no'} |")
+    return {
+        "n_other_best": NUMBER_WORDS[len(others)],
+        "n_same_way": NUMBER_WORDS[len(same)],
+        "same_way_teams": and_list(same),
+        "not_same_way_text": " ".join(why_not),
+        "tied_best_text": tied_text,
+        "leagues_table": "\n".join(lines),
+        "n_league_tests": str(len(five) * len(LEAGUE_PARTS)),
+        "league_strict_pct": f"{line:.2%}",
+        "league_flips_text": and_list([f"{row['team']} would become {'yes' if row['same_way_strict'] else 'no'}"
+                                       for _, row in flips.iterrows()]),
+        "n_same_way_strict": NUMBER_WORDS[n_strict],
+        "n_same_way_cap": NUMBER_WORDS[len(same)].capitalize(),
+        "n_label_flips": NUMBER_WORDS[len(flips)],
+        "some_low": NUMBER_WORDS[SOME_OF_THE_OTHERS[0]],
+        "some_high": NUMBER_WORDS[SOME_OF_THE_OTHERS[1]],
+    }
 
 
 def expect(tests: pd.DataFrame, part: str, start: str, xg: str | None = None) -> None:

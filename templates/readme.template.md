@@ -7,6 +7,7 @@ Juventus conceded only {{juve_goals_total}} goals in {{matches_per_team}} league
 - **The hardest shots to score from in the league.** On average, a shot against Juventus had a {{juve_xg_per_shot_pct}} chance of going in (its xG), the lowest of the {{n_teams}} teams, also with an xG model of my own. With {{juve_shots_per_match}} shots a match, Juventus also faced the {{juve_shots_rank}} fewest.
 - **Was it luck? It depends on the xG.** With StatsBomb's xG, the goals conceded are within what chance can explain. With [my own xG](#do-the-answers-hold-with-my-own-xg), which leaves out where the goalkeeper stood, they are far fewer than expected, but only just. Measured with where the shots on target were going, the goalkeepers' part of that gap is within what chance can explain ([was it the goalkeepers?](#was-it-the-goalkeepers)).
 - **Why so hard to score from? Half of it was where the shots came from.** The other half: from the same places, the shots against Juventus were still less likely to go in ([one level deeper](#one-level-deeper-why-were-the-chances-weak)). Headers, pressure and the kind of the last pass explain only {{kinds_share}} of this other half; I expected {{kinds_expected_pct}} or more ([two levels deeper](#two-levels-deeper-what-is-the-how-part-made-of)).
+- **Was it only Juventus? No.** In the same season, {{same_way_teams}}, the best defences of {{n_same_way}} other big leagues, also conceded few goals by facing few shots and weak chances ([was it only Juventus](#was-it-only-juventus)).
 - **Why so few shots? Fewer attacks are only {{possession_part_share}} of the answer.** The rest: fewer of the opponents' attacks reached the final third, and fewer of those ended in a shot ([why so few shots](#why-so-few-shots)).
 
 **One-page summary:** [English](docs/summary_en.md) ([PDF](docs/summary_en.pdf)) · [Japanese](docs/summary_ja.md) ([PDF](docs/summary_ja.pdf))
@@ -141,6 +142,28 @@ So the gap between a team's goals and my xG splits into two parts, which add up 
 
 All the results: [`results/post_shot_tests.csv`](results/post_shot_tests.csv) (the test), [`results/post_shot_teams.csv`](results/post_shot_teams.csv) (every team, with the post-shot xG and in the check), [`results/post_shot_goalkeepers.csv`](results/post_shot_goalkeepers.csv) (Juventus's goalkeepers), [`results/post_shot_league.csv`](results/post_shot_league.csv) (how well each model predicts the league's shots on target) and [`results/post_shot_coefficients.csv`](results/post_shot_coefficients.csv) (the models fitted on all the league's shots on target).
 
+## Was it only Juventus?
+
+Juventus conceded few goals because it faced few shots and weak chances, and with StatsBomb's xG its goals were within what chance can explain. Is this how the best defences of other leagues did it too? StatsBomb's open data also has La Liga, the Premier League and Ligue 1 of 2015/16. A seventh set of rules was fixed and committed before any of these results was calculated: see [the rules of this question in PLAN.md](PLAN.md#6g-rules-of-the-question-on-three-more-leagues-fixed-on-2026-12-14-before-any-result-was-calculated) and commit [`aade638`](https://github.com/takakuwa-mamada/juventus-defence-2015-16/commit/aade638881a9dab5963d2bd7fe8a3cfa1fa56767). The data of the three leagues passed the same checks as Serie A, with a few changes ([`results/leagues_checks.csv`](results/leagues_checks.csv)).
+
+**How.** In each league, the best defence is the team that conceded the fewest goals per match. {{tied_best_text}} The goals per match from non-penalty shots are the shots per match × the xG per shot × the goals per xG. So, as in [the fourth question](#why-so-few-shots), each team's gap to the average of its own league splits into three parts that add up to it: fewer shots, weaker chances, and fewer goals than xG. Each part is judged against chance, at {{supported_pct}}: the shots and the xG per shot against {{n_random_sets}} random sets of whole matches of the same league, and the goals with {{n_replays}} replays of the team's shots, as in the first question. A team conceded few goals **in the same way as Juventus** if its fewer shots and its weaker chances are supported and its fewer goals than xG is not.
+
+**The result: {{n_same_way}} of the {{n_other_best}} other teams, {{same_way_teams}}.** {{not_same_way_text}}
+
+{{leagues_table}}
+
+Each cell gives the part in goals per match, the judgement, and the share of the random sets (or of the replays) that were as low. Juventus's fewer shots are supported here, although the first question said that Juventus did not face the fewest shots: that rule asked for first place in the league, and this one asks whether the shots were fewer than chance can explain.
+
+**My expectation: met.** Before the results, I expected that some of the {{n_other_best}} other teams ({{some_low}} to {{some_high}}) conceded few goals in the same way.
+
+**The check.** In each league, StatsBomb's xG adds up to fewer goals than were scored, by a different amount. With every shot's xG matched to its own league, the replays give the same judgement for all five teams.
+
+**Close to the line.** These are {{n_league_tests}} more judgements, each at {{supported_pct}}. With a stricter line that allows for them ({{supported_pct}} ÷ {{n_league_tests}}, about {{league_strict_pct}}), {{league_flips_text}}, so {{n_same_way_strict}} of the {{n_other_best}} other teams would still be the same way. These {{n_label_flips}} labels rest on judgements made at {{supported_pct}}.
+
+![{{n_same_way_cap}} of the {{n_other_best}} other best defences conceded few goals the same way](results/charts/10_leagues.png)
+
+All the results: [`results/leagues_tests.csv`](results/leagues_tests.csv) (the judgements of the five teams, with the check and the exact chances) and [`results/leagues_teams.csv`](results/leagues_teams.csv) (every team of the four leagues, with its parts and ranks).
+
 ## The other two charts
 
 ![Goals minus xG for every team](results/charts/2_goals_vs_xg.png)
@@ -151,7 +174,7 @@ All the results: [`results/post_shot_tests.csv`](results/post_shot_tests.csv) (t
 
 > Judge a defence by the quality of the chances it allows, not only by how many shots or goals it concedes.
 >
-> Before explaining a headline number, break it into its drivers: Juventus's record came from very few shots and the weakest chances in the league, and with StatsBomb's xG, luck is not needed to explain it. With my own xG, the weakest chances hold, but the answer on luck sits on the line. Where the shots on target were going splits that gap into two parts of about the same size, and the goalkeepers' part is within what chance can explain. The few shots came only partly from the opponents having the ball fewer times ({{possession_part_share}} of the gap); the rest came from a lower share of their attacks reaching the final third and fewer shots once there. One level deeper, the weak chances came about half from where the opponents shot and half from how. Two levels deeper, the kinds of shots that I expected to explain most of the how part explain only {{kinds_share}} of it: test an explanation before you tell it.
+> Before explaining a headline number, break it into its drivers: Juventus's record came from very few shots and the weakest chances in the league, and with StatsBomb's xG, luck is not needed to explain it. With my own xG, the weakest chances hold, but the answer on luck sits on the line. Where the shots on target were going splits that gap into two parts of about the same size, and the goalkeepers' part is within what chance can explain. The few shots came only partly from the opponents having the ball fewer times ({{possession_part_share}} of the gap); the rest came from a lower share of their attacks reaching the final third and fewer shots once there. One level deeper, the weak chances came about half from where the opponents shot and half from how. Two levels deeper, the kinds of shots that I expected to explain most of the how part explain only {{kinds_share}} of it: test an explanation before you tell it. And Juventus was not alone: {{n_same_way}} of the {{n_other_best}} other best defences of the season conceded few goals in the same way.
 
 ## How the data was checked
 
@@ -175,6 +198,9 @@ Before any analysis, the data passed all {{n_checks}} checks below ([`results/da
 - **Kinds, not quality.** The third question counts how often each kind of shot came, compared with the league's shots from the same places. It does not measure whether the shots of one kind were better or worse than usual: weaker headers than usual, for example, end up in the rest. The rest is what the three kinds do not explain, not a cause that was measured.
 - **A straight-line model.** It assumes that each kind changes xG by the same amount in every zone, whatever the other kinds are. League-wide, pressure lowers the xG of headers more than that of other shots. The check adds this joint effect and gives the same judgements.
 - **Stopped, or not tried.** A low share of entries, or few shots per entry, can mean that Juventus stopped the attacks, or that the opponents chose to sit back and attack less. The data cannot tell these apart.
+- **Each team against its own league.** In the question on three more leagues, "fewer shots" and "weaker chances" mean fewer or weaker than in the team's own league, which differ: for example, La Liga had fewer shots per match than Serie A, but a higher xG per shot.
+- **Matches missing in Ligue 1.** StatsBomb's open data does not have every match of Ligue 1 2015/16, including one of Paris Saint-Germain's. Every measure is per match.
+- **A yes-or-no label.** "The same way as Juventus" needs three judgements, and a part close to the line can change it (see [close to the line](#was-it-only-juventus)). "Within chance" for the goals part does not mean that the goals were the same as the xG: with few shots, the replays spread widely around the xG, so this part is less often supported.
 - **Restarts are new possessions.** StatsBomb starts a new possession at every corner, throw-in and free kick, even when the same team had the ball before. So when Juventus's opponents win a corner, they get one more possession, which starts in the final third and so counts as an entry. The number of possessions therefore also depends partly on the defending, and the share of entries partly on the number of set pieces. The check leaves out every possession that started in the final third, and its judgements are the same.
 
 ## How to rerun
@@ -189,7 +215,7 @@ py -3.12 -m venv .venv
 
 `run_all.py` runs the steps in [`src/`](src/) in order: it downloads {{n_files}} files from one fixed version (commit) of StatsBomb's open data, checks them, calculates the measures, draws the charts, writes this README and the one-page summaries, and prints the summaries to PDF. The last step needs Microsoft Edge or Google Chrome; without them, it is skipped. A second run gives exactly the same tables, charts and text, byte for byte, and leaves the PDFs as they are. The tests of the key calculations: `.venv\Scripts\python -m pytest`.
 
-This was also checked from a clean start, on Windows ([DECISIONS.md](DECISIONS.md#d51--2026-12-09--a-rerun-from-a-clean-start-and-two-gaps-fixed-m11)): in a fresh clone, with a new virtual environment that has only `requirements.txt` and a new download of the data, every table, chart and text came out the same as in this repository, byte for byte, the PDFs were left as they are, and `git status` showed no change.
+This was also checked from a clean start, on Windows, before the three other leagues were added ([DECISIONS.md](DECISIONS.md#d51--2026-12-09--a-rerun-from-a-clean-start-and-two-gaps-fixed-m11)): in a fresh clone, with a new virtual environment that has only `requirements.txt` and a new download of the data, every table, chart and text came out the same as in this repository, byte for byte, the PDFs were left as they are, and `git status` showed no change.
 
 ## How this was built
 
