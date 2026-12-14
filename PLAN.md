@@ -1,6 +1,6 @@
 # Plan: Why did Juventus concede so few goals? (Serie A 2015/16)
 
-**Status:** approved on 2026-11-18 (D9) · **Last updated:** 2026-12-10
+**Status:** approved on 2026-11-18 (D9) · **Last updated:** 2026-12-14
 Decisions and their reasons are logged in [DECISIONS.md](DECISIONS.md).
 
 ## 1. Goal
@@ -28,13 +28,14 @@ Question → Hypothesis → Verification with data → Implication.
 - **Why so few shots? (M9, D41):** Juventus also conceded few shots, and possession explains only part of this (D19). Where did the opponents' attacks stop: before the final third, or inside it, before a shot? The rules are in section 6d.
 - **Checking the xG (M10, D46):** Two answers above rest on StatsBomb's xG model. Do they still hold with an xG model of my own, which leaves out the goalkeeper's position? The rules are in section 6e.
 - **Was it the goalkeeper? (M12, D54):** The hypothesis keeps the goalkeeper apart from the defence, but so far the goalkeeper has only been tested together with luck. How much of the gap between Juventus's goals and my xG came from what happened between the shot and the goal line, and how much from its goalkeepers? The rules are in section 6f.
+- **Was it only Juventus? (M13, D58):** Juventus conceded few goals because it faced few shots and weak chances; with StatsBomb's xG, its goals were within what chance can explain (section 6). Did the best defences of La Liga, the Premier League and Ligue 1 in the same season concede few goals in the same way? The rules are in section 6g.
 
 > **xG (expected goals):** for each shot, the probability that it becomes a goal, from StatsBomb's model (based on many similar past shots). A team's **xG conceded** is the sum over all the shots it faced.
 
 ## 3. Scope
 
-- **In:** Serie A 2015/16 (all 20 teams, for comparison); StatsBomb open event data, including the positions of the players at the moment of each shot ("freeze frame", M7), the kind of each shot (M8), how far each possession went (M9), and where each shot on target was going (M12); Python (pandas, numpy, matplotlib, pytest for a few tests, and Python-Markdown for the PDF summaries).
-- **Out, for now:** other seasons and leagues; player-position ("360") data, which this season does not have; machine learning (the straight-line model of section 6c and the logistic regressions of sections 6e and 6f are ordinary statistics, fitted with numpy); a web app (maybe in January, only if there is time and I agree).
+- **In:** Serie A 2015/16 (all 20 teams, for comparison); since M13, also La Liga, the Premier League and Ligue 1 of the same season, from the same data (section 6g); StatsBomb open event data, including the positions of the players at the moment of each shot ("freeze frame", M7), the kind of each shot (M8), how far each possession went (M9), and where each shot on target was going (M12); Python (pandas, numpy, matplotlib, pytest for a few tests, and Python-Markdown for the PDF summaries).
+- **Out, for now:** other seasons; the Bundesliga, which the open data has only for Bayer Leverkusen's matches in 2015/16; player-position ("360") data, which this season does not have; machine learning (the straight-line model of section 6c and the logistic regressions of sections 6e and 6f are ordinary statistics, fitted with numpy); a web app (maybe in January, only if there is time and I agree).
 
 ## 4. Deliverables
 
@@ -52,6 +53,7 @@ Question → Hypothesis → Verification with data → Implication.
 - M11 (D51): a rerun from a clean start, from a fresh clone of the public repository, with every file that `run_all.py` writes compared with the repository, byte for byte. Any gap that it finds is fixed, and the check is written into the README.
 - Chart 8 (D53): where the shots against Juventus were taken, as rings on a pitch. Shown, not judged, and only in the README.
 - M12 (D54): the results of section 6f in `results/`, at least one more chart (chosen after the results, as in D21), and the README updated. Whether the one-page summaries show the new result is decided after the results, as for M8 to M10.
+- M13 (D58): the data of three more leagues of 2015/16, downloaded from the same commit and checked; the results of section 6g in `results/`, at least one more chart (chosen after the results, as in D21), and the README updated. Whether the one-page summaries show the new result is decided after the results, as for M8 to M12.
 
 ## 5. Data checks (confirmed on 2026-11-18, D13)
 
@@ -64,6 +66,8 @@ Question → Hypothesis → Verification with data → Implication.
 7. Juventus's goals conceded from the events = the official figure from check 5.
 
 If a check fails, we stop, find the reason and write it down in DECISIONS.md before moving on. No silent fixes.
+
+The three more leagues of M13 get the same checks, with the changes listed in section 6g (D59).
 
 ## 6. Analysis rules (fixed on 2026-11-18, before any result was calculated)
 
@@ -234,9 +238,42 @@ A point outside the goal counts as on its edge.
 
 **Check: with the goalkeeper's position.** Everything above is done again with the goalkeeper's position of section 6e also in the post-shot model (how far in front of the goal line the goalkeeper stood, whether the goalkeeper stood inside the triangle between the ball and the two posts, and whether the frame shows no goalkeeper); my xG stays as it is. The goalkeeper part then measures only how the goalkeepers stopped shots from where they stood, and their positioning moves to the shots part. If the judgement changes, both results are shown, and we say that the result depends on whether the goalkeepers' positioning is counted as theirs.
 
+## 6g. Rules of the question on three more leagues (fixed on 2026-12-14, before any result was calculated)
+
+These rules were fixed before any shot, xG or goal number of this section was calculated for any team of the three more leagues (D59). Before that, only league-wide numbers were looked at, with no team split out, and the goals conceded in the final scores, which pick the teams. The promise of section 6 holds here too: if a rule turns out to be wrong after we see the results, we keep the planned version, show the new version next to it, and log the reason in DECISIONS.md.
+
+**The question.** Juventus conceded few goals because it faced few shots and weak chances, and with StatsBomb's xG its goals were within what chance can explain (section 6). Was this Juventus's own way, or also that of the best defences of other leagues? In La Liga, the Premier League and Ligue 1 of the same season, did the best defence concede few goals in the same way?
+
+**Data.** The three seasons are found by name in `competitions.json` ("La Liga", "Premier League" and "Ligue 1", each "2015/2016") and downloaded from the same commit as Serie A. The data checks of section 5 are made for each league, with three changes:
+- The open data has 377 of Ligue 1's 380 matches. The three missing matches (Bastia v Gazélec Ajaccio, Saint-Étienne v Paris Saint-Germain, Troyes v Bordeaux) are listed, and check 2 passes for Ligue 1 if exactly these are missing. Every measure is per match.
+- In some Ligue 1 matches, the events call a team by a shorter name than the match file, with the same team id. So, in every league, each event's team is named as in the match file, matched by team id, and the code stops if an event's team id is not one of the two teams of its match.
+- Checks 5 and 7 (the official table) are made only for the chosen teams: their goals conceded in the final scores must match the official final table of their league; for Paris Saint-Germain, with the goals of its missing match added.
+
+**The teams.** In each of the three leagues, the team that conceded the fewest goals per match in the final scores, with all goals counted, as in a league table. If more than one team has the fewest, all of them. These are Atlético Madrid, Paris Saint-Germain, and Manchester United and Tottenham Hotspur, who conceded the same number. Juventus is measured again with the same rules: five teams in all.
+
+**Measures**, for every team of the four leagues, as in section 6: penalties are left out, and own goals are not counted as goals from shots.
+- Shots conceded per match (measure 1), xG per shot conceded (measure 2), and goals per xG: the goals conceded from non-penalty shots ÷ their xG.
+- Goals conceded from non-penalty shots per match = shots per match × xG per shot × goals per xG. This holds exactly.
+
+**The split**, for every team, compared with its own league (all the league's team-matches together):
+- *Fewer-shots part*, *weaker-chances part* and *goals-vs-xG part*: the logarithm of each ratio (team ÷ league) ÷ the logarithm of the ratio of goals per match × (the team's goals per match − the league's), as in section 6d. They are in goals per match, and they add up to the gap exactly. Below zero: fewer shots, weaker chances, or fewer goals per xG than its league.
+- The share of each part in the gap of each of the five teams is shown, but it does not decide anything.
+
+**How it is judged.** Each of the five teams is judged on three parts, each at 5%, with the random seed of section 6. As in section 6b, a team-match is what one team conceded in one match.
+- "Fewer shots": 10,000 random sets of whole team-matches of the team's own league. Each set takes as many team-matches as the team played, in a random order and each at most once. Supported if fewer than 5% of the sets have as few non-penalty shots per match as the team, or fewer.
+- "Weaker chances": 10,000 random sets as in section 6b, from the team's own league: whole team-matches until a set has at least as many non-penalty shots as the team conceded. The random orders are the same as for "fewer shots"; only the length differs. Supported if fewer than 5% of the sets have an xG per shot as low as the team's, or lower.
+- "Fewer goals than xG": the replay of section 6, with the team's non-penalty shots conceded. Supported if fewer than 5% of the 10,000 replays end with as few goals as the team conceded, or fewer.
+- Otherwise the part is not supported, and we say so. The team's rank in its league is shown for each part, but it does not decide the result.
+
+**The same way as Juventus.** A team conceded few goals in the same way as Juventus if "fewer shots" and "weaker chances" are both supported and "fewer goals than xG" is not. Juventus is judged with these rules too. If it does not come out this way itself, we say so, and the definition stays as it is.
+
+**Check: xG matched to each league.** In each league, StatsBomb's xG added up to fewer goals than were scored, by a different amount (D59). So "fewer goals than xG" is judged again with each shot's xG multiplied by its league's non-penalty goals ÷ xG (if the result is above 1, it is set to 1), so that the replays of each league end, on average, with about as many goals as were really scored. The other two parts already compare each team with its own league. If a judgement changes, both results are shown, and we say that the result depends on how xG is matched to each league.
+
+**Also shown, not judged:** for every team of the four leagues, the measures, the three parts and their ranks in its league (1 = furthest below); the opponents' possessions per match (measure 5 of section 6); the exact chance next to the share of each replay, as in D48; and the line of 5% ÷ 15, the number of judgements in this section, with the judgements that would still pass it.
+
 ## 7. Milestones
 
-Time budget: about 10 hours per week. Extra time is used to finish **earlier**, not to add scope (M7 to M12 were added by my own decisions, D29, D35, D41, D46, D51 and D54).
+Time budget: about 10 hours per week. Extra time is used to finish **earlier**, not to add scope (M7 to M13 were added by my own decisions, D29, D35, D41, D46, D51, D54 and D58).
 
 | # | Milestone | Output | Target | Status |
 |---|---|---|---|---|
@@ -253,6 +290,7 @@ Time budget: about 10 hours per week. Extra time is used to finish **earlier**, 
 | M10 | Checking the xG | rules fixed first (section 6e, D47); my own xG model, with each team's shots conceded predicted by a model fitted without them; the two judgements of section 6 that use xG made again with it, with the check; at least one chart; README updated, and the one-page summaries only if they still fit (decided after the results) | 2026-12-20 (D46) | done (2026-12-09): rules fixed first (D47); results (`results/own_xg_tests.csv`, D48); chart 7 (D49); a new section of the README, and the result with my xG in the point on the goals of the one-page summaries (D50) |
 | M11 | A rerun from a clean start | the public repository cloned into a new folder, with a new virtual environment and a new download of the data; every file that `run_all.py` writes compared with the repository, byte for byte (option 2 of D46) | 2026-12-20 (D46) | done (2026-12-09): all 30 files the same; two gaps found and fixed, the versions of the libraries that the others need, and line endings on Windows (D51) |
 | M12 | Was it the goalkeeper? | rules fixed first (section 6f, D55); a model of the shots on target that adds where each shot was going; the gap between each team's goals and my xG split into the shots part and the goalkeeper part, for all 20 teams, with the check; at least one chart; README updated, and the one-page summaries only if they still fit (decided after the results) | 2026-12-20 (D54) | done (2026-12-12): rules fixed first (D55); results (`results/post_shot_tests.csv`, D56); chart 9 and a new section of the README, and the one-page summaries unchanged: no sentence in them is wrong, and neither has room for one more line (D57) |
+| M13 | Was it only Juventus? | rules fixed first (section 6g, D59); the 2015/16 seasons of La Liga, the Premier League and Ligue 1 downloaded and checked; for every team of the four leagues, the gap in goals conceded split into the fewer-shots part, the weaker-chances part and the goals-vs-xG part; the best defence of each league judged on each part, with the check; at least one chart; README updated, and the one-page summaries only if they still fit (decided after the results) | 2026-12-23 (D58) | in progress (2026-12-14): rules fixed first (D59) |
 | — | February 2027 | no new work (freeze) | — | — |
 
 ## 8. Risks and limitations
@@ -280,6 +318,12 @@ Time budget: about 10 hours per week. Extra time is used to finish **earlier**, 
 - **Where a saved shot was going is estimated (M12).** For a saved shot, StatsBomb records where the goalkeeper stopped it, not where it would have crossed the goal line. So the side is carried on along a straight line, and the height is kept as recorded. A shot that dips or curls, or one saved far in front of the goal, is placed less exactly.
 - **What the post-shot xG does not know (M12).** The data does not say how hard a shot was struck or how late it changed direction, for example after a touch off a defender. So these end up in the goalkeeper part.
 - **What the goalkeeper makes the shooter do (M12).** A goalkeeper who stands well can make shooters aim wide or shoot at him. This shows in the shots part, not in the goalkeeper part, so the goalkeeper part can be smaller than all of the goalkeeper's work.
+- **Each team against its own league (M13).** The leagues differ: for example, La Liga had fewer shots per match than Serie A, but with a higher xG per shot (D59). So each team is compared with the average of its own league, and "weaker chances" means weaker than in its own league, not weaker than Juventus's.
+- **Three matches missing (M13).** The open data has 377 of Ligue 1's 380 matches. One of the three missing is Paris Saint-Germain's (away at Saint-Étienne). Every measure is per match.
+- **Chosen with all goals, split without penalties (M13).** The best defence of each league is chosen by all the goals it conceded, as in a league table. The split and the judgements leave penalties out and count own goals apart, as in section 6.
+- **Fifteen more judgements (M13).** Three for each of the five teams, each at 5%: for one team, the chance that at least one of its three is supported by luck alone can be up to 15%.
+- **StatsBomb's xG in each league (M13).** In each league, StatsBomb's xG added up to fewer goals than were scored, by a different amount (D59). The split compares each team with its own league's goals per xG, but the replay compares goals with xG itself, as in section 6. The check of section 6g matches xG to each league.
+- **A yes-or-no label (M13).** "The same way as Juventus" needs three judgements. A part close to the 5% line can change the label, so the shares and the exact chances are shown next to it.
 - **Data terms:** the data is provided "as is" and StatsBomb can stop the service at any time. Raw data must not be shared (see `docs/statsbomb_terms.md`).
 - **Explaining AI-written code:** each step ends with a short walk-through of the key lines, so I can explain every calculation.
 - **Time:** other commitments in January–February come first, so the MVP is small and planned for mid-December.

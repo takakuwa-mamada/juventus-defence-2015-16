@@ -988,3 +988,63 @@ Considered and left out: the chance that the rule would say "supported" if the g
 **Found while checking, and fixed: the PDFs and an update of the browser.** When everything was run again, the two PDF summaries were printed with new bytes, although their text had not changed. Microsoft Edge had been updated (from version 158 to 159), and a PDF names the version of the browser that printed it. Apart from the print times, which `src/06_pdf.py` already left out of its comparison, these version numbers were the only bytes that differed. So `src/06_pdf.py` now also leaves out the browser's version numbers when it compares a new print with the old one, and keeps the old PDF if nothing else changed. A version number of another length would move the rest of the file, so such a print still counts as changed. The PDFs in the repository stay as they were.
 
 **Checked outside the repository.** The stops of chart 9 were tried on tables changed in memory: of 11 cases, the real tables and two harmless changes were drawn, and the other 8 stopped with the message intended. The new stops of the text were tried in 26 cases: the real tables (twice) and one change within rounding passed, and the other 23 stopped with the message intended (one case first stopped for another reason, because it changed my xG on one row only; after the case was fixed, it stopped as intended).
+
+## D58 · 2026-12-14 · Was it only Juventus? Three more leagues of the same season (M13)
+
+**What happened.** After M12 (D57), I asked to go on to the next step, and added that if this data felt used up, something new with other data could be interesting. The AI assistant's view: the question has now been split six ways, and what is still not explained (most of the how part, D37, and the shots part of section 6f) would need data that this season does not have, such as the positions of all the players during play, or how hard each shot was struck. So more work on Serie A 2015/16 alone would add less and less. It looked at what else the open data holds at the same commit, and offered three options.
+
+**What was looked at.** `competitions.json` at the pinned commit, and the match files: full 2015/16 seasons of La Liga (380 matches), the Premier League (380) and Ligue 1 (377), in the same format as Serie A; 34 Bundesliga matches of 2015/16, all of them Bayer Leverkusen's; and newer seasons and tournaments with "360" data (the positions of the players in view at every event), for example Bayer Leverkusen's 34 Bundesliga matches of 2023/24, UEFA Euro 2024 (51 matches) and the 2022 World Cup (64 matches). From the final scores in the match files, the fewest goals conceded per match: Atlético Madrid (18 in 38) in La Liga, Paris Saint-Germain (19 in 37) in Ligue 1, and Manchester United and Tottenham Hotspur (35 in 38 each) in the Premier League.
+
+**Options**
+1. The same question in the three other full leagues of 2015/16: did the best defence of each league concede few goals in the same way as Juventus? The same code, and data of the same kind from the same commit, about 3.4 GB more. About 12 to 15 hours.
+2. A second project with 360 data, for example how Bayer Leverkusen defended in 2023/24, in a new repository. About 30 to 40 hours: it would not be finished before January, which stays free (D29), and the data has only Leverkusen's league matches of that season, so there is little to compare with.
+3. No new analysis: make the README quicker to read, for example with the answers to the six questions in one table at the top. About 3 to 5 hours, and no new fact.
+
+**Choice:** 1, as a new milestone, M13.
+
+**Reason:** It answers the question that a reader is likely to ask next: was this only Juventus? It reuses the code and the way of working (rules first), with data of the same provider, season and format, and it fits before January. D54 estimated this option at 16 to 20 hours; the estimate is smaller here because only the question of section 6 is asked again, not the later ones. Option 2 is left for later.
+
+**When.** By 2026-12-23, as the AI assistant suggested: the rules first (2026-12-14, D59), the results by 2026-12-17, a chart by 2026-12-20, and the README by 2026-12-23.
+
+## D59 · 2026-12-14 · Rules of the question on three more leagues, fixed before any result (M13)
+
+**What was looked at first**, league-wide only, with no team's shots, xG or goals split out (with scripts outside the repository).
+- The three leagues' match files and events files at the pinned commit: 1,140 files, 3.41 GB, downloaded with the project's own download code into the local cache, which is not committed.
+- The data checks of section 5 that need no official table. La Liga and the Premier League pass checks 2, 3, 4 and 6. In Ligue 1, checks 3 and 6 pass, and two failed:
+  - check 2: the open data has 377 of the 380 matches. Bastia v Gazélec Ajaccio, Saint-Étienne v Paris Saint-Germain and Troyes v Bordeaux are missing.
+  - check 4: in 14 matches, the goals counted from the events were fewer than the final score (931 goals against 949). The reason: in 20 matches, the events call the away team by a shorter name, "Marseille" for "Olympique de Marseille" or "Caen" for "Stade Malherbe Caen", with the same team id as in the match file, so their goals were not counted for them. With each event's team named as in the match file, matched by team id, all 377 matches agree (949 goals). In the other three leagues, every event's team has one of the two team ids of its match, and the same name as in the match file.
+- League-wide numbers, from the non-penalty shots (Ligue 1 with the names fixed; its league totals do not depend on the names):
+
+| League | Matches | Shots | Goals | xG | Shots per team-match | xG per shot | Goals per xG | Possessions per team-match |
+|---|---|---|---|---|---|---|---|---|
+| Serie A | 380 | 9,877 | 858 | 826.0 | 13.00 | 0.0836 | 1.039 | 99.5 |
+| La Liga | 380 | 9,071 | 945 | 903.8 | 11.94 | 0.0996 | 1.046 | 99.4 |
+| Premier League | 380 | 9,817 | 914 | 900.1 | 12.92 | 0.0917 | 1.015 | 94.6 |
+| Ligue 1 | 377 | 8,723 | 852 | 803.6 | 11.57 | 0.0921 | 1.060 | 99.2 |
+
+- Every non-penalty shot of the four leagues has a freeze frame. The frames that do not show the opponents' goalkeeper: 2 in Serie A, 11 in La Liga, 13 in the Premier League and 6 in Ligue 1.
+- The only team numbers looked at: the goals conceded per match in the final scores, which pick the teams. The three lowest of each league: Juventus 20, Napoli 32 and Inter Milan 38 (each in 38 matches); Atlético Madrid 18, Barcelona 29 and Real Madrid 34 (in 38); Manchester United 35, Tottenham Hotspur 35 and Leicester City 36 (in 38); Paris Saint-Germain 19 in 37, Lille 27 in 38 and Saint-Étienne 35 in 37.
+
+**Options**
+- Which teams: the best defence of each league, all of them if tied · the three best of each league (12 teams in all).
+- How the parts are judged: each part against chance (random sets of team-matches for the fewer shots and the weaker chances, as in section 6b, and the replay of section 6 for the goals) · the same, and the weaker chances also split into where and how, as in section 6b (about 17 to 20 hours) · the parts shown only, not judged.
+
+**Choice:** The best defence of each league, and each part judged against chance. The rules are in PLAN.md section 6g.
+
+**Reason:** The question is about the best defences, as Juventus was the best of Serie A. Three teams per league would triple the judgements and crowd a chart. Judging each part against chance uses methods that the README already explains, and it can say whether a team conceded few goals in the same way as Juventus; showing the parts without judging them could not. Splitting the weaker chances into where and how would probably not be finished before January.
+
+**My expectation**, written before any result: some of the four other teams conceded few goals in the same way as Juventus, and some did not.
+
+Choices made by the AI assistant, listed here for my review:
+- The three seasons are found by name and downloaded by `src/01_download.py` from the same commit, and their files are added to `results/data_manifest.csv`.
+- In all four leagues, each event's team is named as in the match file, matched by team id. For Serie A, La Liga and the Premier League, this changes nothing.
+- Data checks: checks 1, 3, 4 and 6 as they are; check 2 as it is for La Liga and the Premier League, and for Ligue 1 passed only if exactly the three matches above are missing. Checks 5 and 7 only for the chosen teams: their goals conceded in the final scores are compared with the official final table of their league, typed in from one public source, with the source and the date it was read (as in D14, but with one source); for Paris Saint-Germain, the goals of its missing match are added from the same source. If one differs, the code stops.
+- "The fewest goals conceded per match" counts all goals in the final scores, as a league table does. Teams share the fewest only if their goals per match are exactly the same.
+- The league's numbers are those of all its team-matches together, the team's own included, as in sections 6b and 6d.
+- The random sets: for each team, one random order per set over the team-matches of its own league, with the seed 2016. "Fewer shots" takes the first team-matches of the order, as many as the team played (38, or 37); "weaker chances" takes them until it has at least as many non-penalty shots as the team conceded, as in section 6b.
+- The replay is that of section 6: 10,000 replays, the seed 2016, as few goals or fewer. For Juventus, the code uses the same shots in the same order as section 6, so the replay is the same, and it stops if the share differs from `results/hypothesis_tests.csv`. The exact chance is shown next to each share, as in D48.
+- The check multiplies each shot's xG by its league's non-penalty goals ÷ xG (if the result is above 1, it is set to 1), and replays again with the same seed.
+- "The same way as Juventus" is decided on the main judgements, not on the check. My expectation ("some") is met if 1, 2 or 3 of the 4 other teams come out this way.
+- "Their ranks in its league": 1 is the team furthest below its league in each part, as in D55.
+- The chart, and whether the one-page summaries show the result, are decided after the results, as before.
+- The limits that this question adds are in PLAN.md section 8.
