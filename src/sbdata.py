@@ -94,6 +94,36 @@ def matches_table(matches_json: list[dict]) -> pd.DataFrame:
     return pd.DataFrame(rows).sort_values(["match_date", "match_id"]).reset_index(drop=True)
 
 
+def team_names_by_id(matches_json: list[dict]) -> dict[int, dict[int, str]]:
+    """For each match, the names of its two teams as in the match file, by team id (PLAN.md section 6g)."""
+    return {
+        m["match_id"]: {
+            m["home_team"]["home_team_id"]: m["home_team"]["home_team_name"],
+            m["away_team"]["away_team_id"]: m["away_team"]["away_team_name"],
+        }
+        for m in matches_json
+    }
+
+
+def name_teams_by_id(events: list[dict], names: dict[int, str], match_id: int) -> list[dict]:
+    """Name each event's team, and the team in possession, as in the match file, matched by team id.
+
+    In some Ligue 1 matches of 2015/16, the events call a team by a shorter name than the match file
+    ("Marseille" for "Olympique de Marseille"), with the same team id (D59). The events are changed in
+    place. An id that is not one of the two teams of the match stops the run (PLAN.md section 6g).
+    """
+    for event in events:
+        for key in ("team", "possession_team"):
+            team = event[key]
+            if team["id"] not in names:
+                raise ValueError(
+                    f"Match {match_id}: an event's {key} has the id {team['id']} ({team['name']}), "
+                    "which is not one of the two teams of the match"
+                )
+            team["name"] = names[team["id"]]
+    return events
+
+
 # The events needed for goals and xG. Everything else (passes, carries, ...) is left out.
 KEPT_TYPES = ("Shot", "Own Goal For", "Own Goal Against")
 # Columns of the table returned by load_events: one row per kept event.
@@ -143,13 +173,14 @@ def possession_rows(events: list[dict], match_id: int) -> list[dict]:
 
 
 def load_events(
-    match_ids: list[int], raw_dir: Path = RAW_DIR
+    match_ids: list[int], raw_dir: Path = RAW_DIR, team_names: dict[int, dict[int, str]] | None = None
 ) -> tuple[pd.DataFrame, dict[int, int], pd.DataFrame]:
     """Read each match's events file, one at a time.
 
     Returns three things: the shots and own goals; the number of events in each
     file; and each team's possessions in each match. A missing file counts as
-    0 events, so that data check 3 reports it as a failure.
+    0 events, so that data check 3 reports it as a failure. With team_names
+    (from team_names_by_id), each event's team is named as in the match file (M13).
     """
     rows, n_events, possessions = [], {}, []
     for match_id in match_ids:
@@ -158,6 +189,8 @@ def load_events(
             n_events[match_id] = 0
             continue
         events = read_json(rel_path, raw_dir)
+        if team_names is not None:
+            name_teams_by_id(events, team_names[match_id], match_id)
         n_events[match_id] = len(events)
         rows.extend(shot_and_own_goal_rows(events, match_id))
         possessions.extend(possession_rows(events, match_id))

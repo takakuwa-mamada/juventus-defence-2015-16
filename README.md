@@ -190,7 +190,7 @@ Before any analysis, the data passed all 9 checks below ([`results/data_checks.c
 
 ## How to rerun
 
-You need Python `3.12`. The data download is about 1.2 GB. In Windows PowerShell, from the project folder:
+You need Python `3.12`. The data download is about 4.6 GB. In Windows PowerShell, from the project folder:
 
 ```powershell
 py -3.12 -m venv .venv
@@ -198,7 +198,7 @@ py -3.12 -m venv .venv
 .venv\Scripts\python run_all.py
 ```
 
-`run_all.py` runs the steps in [`src/`](src/) in order: it downloads 382 files from one fixed version (commit) of StatsBomb's open data, checks them, calculates the measures, draws the charts, writes this README and the one-page summaries, and prints the summaries to PDF. The last step needs Microsoft Edge or Google Chrome; without them, it is skipped. A second run gives exactly the same tables, charts and text, byte for byte, and leaves the PDFs as they are. The tests of the key calculations: `.venv\Scripts\python -m pytest`.
+`run_all.py` runs the steps in [`src/`](src/) in order: it downloads 1522 files from one fixed version (commit) of StatsBomb's open data, checks them, calculates the measures, draws the charts, writes this README and the one-page summaries, and prints the summaries to PDF. The last step needs Microsoft Edge or Google Chrome; without them, it is skipped. A second run gives exactly the same tables, charts and text, byte for byte, and leaves the PDFs as they are. The tests of the key calculations: `.venv\Scripts\python -m pytest`.
 
 This was also checked from a clean start, on Windows ([DECISIONS.md](DECISIONS.md#d51--2026-12-09--a-rerun-from-a-clean-start-and-two-gaps-fixed-m11)): in a fresh clone, with a new virtual environment that has only `requirements.txt` and a new download of the data, every table, chart and text came out the same as in this repository, byte for byte, the PDFs were left as they are, and `git status` showed no change.
 

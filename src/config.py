@@ -23,6 +23,9 @@ DOCS_DIR = ROOT / "docs"
 REFERENCE_DIR = ROOT / "reference"
 OFFICIAL_TABLE = REFERENCE_DIR / "final_table_legaseriea.csv"
 SECOND_TABLE = REFERENCE_DIR / "final_table_rsssf.csv"
+# The official goals conceded by the best defence of each of the three more leagues of M13, typed in
+# from one public source per league, for their data checks 5 and 7 (PLAN.md section 6g, D59, D60).
+BEST_DEFENCES_TABLE = REFERENCE_DIR / "best_defences_rsssf.csv"
 
 # The version of the StatsBomb open-data repository that this project uses.
 # Downloading from one fixed commit (not from "master") means that a rerun
@@ -80,3 +83,12 @@ FINAL_THIRD_X = 80
 # My expectation (D42): Juventus stopped the attacks "mostly" before the final third, which means that the entry
 # part is two thirds or more of the entry part + the shots-per-entry part.
 MOSTLY_BEFORE_THE_FINAL_THIRD = 2 / 3
+
+# The question on three more leagues (PLAN.md section 6g, D58-D59): the same season of three more leagues,
+# found by name like Serie A, with the same random seed, numbers of random sets and replays, and 5% line.
+OTHER_LEAGUES = ("La Liga", "Premier League", "Ligue 1")
+# The open data has 377 of Ligue 1's 380 matches. Data check 2 passes for Ligue 1 only if exactly these
+# (home, away) matches are missing (PLAN.md section 6g).
+MISSING_MATCHES = {
+    "Ligue 1": {("Bastia", "Gazélec Ajaccio"), ("Saint-Étienne", "Paris Saint-Germain"), ("Troyes", "Bordeaux")},
+}

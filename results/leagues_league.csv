@@ -1,0 +1,5 @@
+league,matches,team_matches,shots,xg,goals,own_goals,possessions,shots_per_team_match,xg_per_shot,goals_per_xg,goals_per_team_match,possessions_per_team_match
+Serie A,380,760,9877,825.9758,858,28,75630,12.9961,0.0836,1.0388,1.1289,99.5132
+La Liga,380,760,9071,903.7753,945,29,75511,11.9355,0.0996,1.0456,1.2434,99.3566
+Premier League,380,760,9817,900.0828,914,38,71884,12.9171,0.0917,1.0155,1.2026,94.5842
+Ligue 1,377,754,8723,803.6108,852,33,74769,11.5690,0.0921,1.0602,1.1300,99.1631

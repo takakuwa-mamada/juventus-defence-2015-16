@@ -1048,3 +1048,26 @@ Choices made by the AI assistant, listed here for my review:
 - "Their ranks in its league": 1 is the team furthest below its league in each part, as in D55.
 - The chart, and whether the one-page summaries show the result, are decided after the results, as before.
 - The limits that this question adds are in PLAN.md section 8.
+
+## D60 · 2026-12-14 · The data of the three more leagues: downloaded, named by team id and checked (M13, step 1)
+
+**What was done.** `src/01_download.py` now also downloads the same season of La Liga, the Premier League and Ligue 1, from the same commit as Serie A: 1,140 more files in `results/data_manifest.csv`, so the download in the README is now 1,522 files and about 4.6 GB (both numbers come from the manifest). A new step, `src/03g_leagues.py` (step 3g of `run_all.py`), reads the four leagues with each event's team named as in the match file, matched by team id, and makes the data checks of the three more leagues (`results/leagues_checks.csv`). Only if all of them pass does it write each league's numbers (`results/leagues_league.csv`). All 21 checks pass (7 for each league), and the league numbers are those of D59. No team's result of section 6g has been calculated yet.
+
+Choices made by the AI assistant, listed here for my review:
+- One source for checks 5 and 7: RSSSF, for all three leagues (`reference/best_defences_rsssf.csv`, read on 2026-12-14; the pages and columns are described in `reference/README.md`). It is the archive of the second copy of the Serie A table (D14), its pages are plain text that anyone can read, and its Ligue 1 page has both the final table and the score of Paris Saint-Germain's missing match, as the rules ask (one source, and the missing match from the same source). RSSSF gives that match as Saint-Étienne 0–2 Paris Saint-Germain (round 23), so 0 goals are added.
+- The checks of the three more leagues are made in step 3g, not in `src/02_checks.py`, so that their 3.4 GB of events are read once, not twice. Serie A's checks, `src/02_checks.py` and `results/data_checks.csv` do not change.
+- Check 2 is the same code as for Serie A, which can now take the list of missing matches: it passes only if the pairs of teams that never met at a ground are exactly the listed ones. Without a list (Serie A), it passes in exactly the same cases as before, with the same text.
+- Check 5 for these leagues: the teams typed in must be exactly the teams with the fewest goals conceded per match in StatsBomb's final scores, and their matches and goals conceded, with the matches not in the open data added, must equal the source. Check 7 does the same with the goals counted from the events. With one source, the typed-in numbers are checked against StatsBomb's data, not against a second copy as in D14.
+- The names by team id are given to `sbdata.load_events` only by step 3g. The steps of the earlier questions do not use them, so their results cannot change. A team id that is not one of the two teams of its match stops the run.
+- Step 3g also reads Serie A, with the teams named by id. It stops if Serie A's matches, shots, goals, own goals and possessions differ from `results/team_metrics.csv`, or its xG by more than the rounding of that table. They are the same.
+- `results/leagues_league.csv` also shows each league's own goals and possessions. The possessions per team-match are measure 5 of section 6, for the whole league.
+- On a console that cannot show accents, the new step prints them as codes (for example `\xe9` for "é") instead of stopping.
+- The league numbers are calculated only after every check has passed, so data that failed a check is never used, and a failed check is always written to the table first.
+
+**Checked outside the repository.**
+- A recount of the four leagues from the raw files, with team ids and without the project's code: the same numbers as `results/leagues_league.csv`. The events' team names differ from the match file only in Ligue 1, in 20 matches (33,947 events by their team, 33,463 by the team in possession), and no event of the four leagues has a team id that is not one of the two teams of its match.
+- Copies of the code with one mistake each, run on the real data, were stopped by the expected checks: without the names by id, Ligue 1's checks 4 and 7; without the list of missing matches, or with a wrong one, Ligue 1's check 2; with a typing mistake in Atlético Madrid's goals conceded, La Liga's checks 5 and 7; without Paris Saint-Germain's missing match, Ligue 1's checks 5 and 7; with Manchester United left out, the Premier League's check 5; with penalties counted, the comparison of Serie A with step 3. The copy without a mistake passed every check.
+- 4 new tests (59 in all), each seen failing for the expected reason (a missing function or argument) before the code was written.
+- `run_all.py` twice: the second run gave the same 41 output files as the first, byte for byte. Against the last commit, only `results/data_manifest.csv` (1,140 more rows) and two numbers in the README (the files and the size of the download) changed. The other tables, the charts, the summaries and the PDFs are the same.
+
+Not done yet: the README says that a rerun from a clean start was checked (D51). That check was made before M13. The README is updated in a later step of M13.

@@ -137,23 +137,33 @@ def check_season(competitions: list[dict], competition_name: str, season_name: s
     return CheckResult("1", description, True, f"competition_id={competition_id}, season_id={season_id}")
 
 
-def check_fixtures(matches: pd.DataFrame, n_teams: int) -> CheckResult:
+def check_fixtures(matches: pd.DataFrame, n_teams: int, missing: set = frozenset()) -> CheckResult:
+    """`missing` lists the (home, away) matches that the open data does not have, for Ligue 1 2015/16
+    (PLAN.md section 6g). The check passes only if exactly these are missing."""
     n_matches, per_team = n_teams * (n_teams - 1), 2 * (n_teams - 1)
     description = (
         f"{n_matches} matches, {n_teams} teams, {per_team} matches per team, "
         "and every team meets every other team once at home and once away"
     )
+    if missing:
+        description += f", except the {len(missing)} matches listed as not in the open data"
     counts = pd.concat([matches["home_team"], matches["away_team"]]).value_counts()
-    # With no repeated (home, away) pair and no team playing itself, the right
-    # number of matches means that every pair met exactly once at each ground.
+    # With no repeated (home, away) pair and no team playing itself, every pair met at most once at
+    # each ground. The pairs that never met must then be exactly the ones listed as missing.
     pairs_once = not matches.duplicated(["home_team", "away_team"]).any() and bool(
         (matches["home_team"] != matches["away_team"]).all()
     )
-    passed = len(matches) == n_matches and len(counts) == n_teams and bool((counts == per_team).all()) and pairs_once
+    teams = counts.index
+    absent = {(home, away) for home in teams for away in teams if home != away} - set(
+        zip(matches["home_team"], matches["away_team"])
+    )
+    passed = len(counts) == n_teams and pairs_once and absent == set(missing)
     detail = (
         f"{len(matches)} matches, {len(counts)} teams, {counts.min()} to {counts.max()} matches per team, "
         + ("every home-away pair once" if pairs_once else "some home-away pairs are repeated")
     )
+    if absent:
+        detail += f"; not in the data: {sorted(absent)}"
     return CheckResult("2", description, passed, detail)
 
 
@@ -234,3 +244,60 @@ def check_team_conceded(
     official_value = int(official_by_team.loc[team, "goals_against"])
     detail = f"{conceded} from the events, {official_value} in the official table"
     return CheckResult("7", description, conceded == official_value, detail)
+
+
+# ---------------------------------------------------------------------------
+# Checks 5 and 7 for the three more leagues of M13: only for the teams with the fewest goals
+# conceded per match, against one typed-in source per league (PLAN.md section 6g, D59).
+# ---------------------------------------------------------------------------
+
+
+def conceded_from_events(matches: pd.DataFrame, goals: pd.DataFrame) -> pd.Series:
+    """Each team's goals conceded over the season, counted from the events (see goals_per_match)."""
+    both = matches[["match_id", "home_team", "away_team"]].merge(goals, on="match_id")
+    conceded = pd.concat(
+        [both.set_index("home_team")["away_goals_events"], both.set_index("away_team")["home_goals_events"]]
+    )
+    return conceded.groupby(level=0).sum()
+
+
+def compare_with_official(conceded: pd.Series, played: pd.Series, reference: pd.DataFrame) -> tuple[bool, str]:
+    """Each typed-in team's matches and goals conceded, from the open data plus the matches that it does
+    not have (from the typed-in table), against the official final table. Returns (all agree, detail)."""
+    agree, lines = True, []
+    for row in reference.itertuples():
+        if row.team not in conceded.index:
+            agree = False
+            lines.append(f"{row.team} is not in the data")
+            continue
+        n_played = int(played[row.team]) + row.matches_not_in_data
+        n_conceded = int(conceded[row.team]) + row.goals_against_not_in_data
+        agree = agree and (n_played, n_conceded) == (row.played, row.goals_against)
+        added = f" (with {row.matches_not_in_data} not in the open data)" if row.matches_not_in_data else ""
+        lines.append(
+            f"{row.team}: {n_conceded} conceded in {n_played} matches{added}, "
+            f"official {row.goals_against} in {row.played}"
+        )
+    return agree, "; ".join(lines)
+
+
+def check_best_defences(table: pd.DataFrame, reference: pd.DataFrame, chosen: list[str]) -> CheckResult:
+    description = (
+        "the teams with the fewest goals conceded per match in the final scores are the ones typed in, and "
+        "their matches and goals conceded, with those not in the open data, = the official final table"
+    )
+    agree, detail = compare_with_official(table["goals_against"], table["played"], reference)
+    typed = sorted(reference["team"])
+    if typed != sorted(chosen):
+        agree = False
+        detail = f"fewest per match in the final scores: {sorted(chosen)}, typed in: {typed}; " + detail
+    return CheckResult("5", description, agree, detail)
+
+
+def check_best_defences_events(conceded: pd.Series, played: pd.Series, reference: pd.DataFrame) -> CheckResult:
+    description = (
+        "the same teams' goals conceded counted from the events, with the matches not in the open data, "
+        "= the official final table"
+    )
+    agree, detail = compare_with_official(conceded, played, reference)
+    return CheckResult("7", description, agree, detail)
