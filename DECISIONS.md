@@ -1162,3 +1162,23 @@ Choices made by the AI assistant, listed here for my review:
 - Checked outside the repository: the fault was made again with a local server (it promised 100,000 bytes and closed after 5,000; `urlopen` returned the 5,000 with no error). And the new code was tried in the fresh clone: with one events file cut to the size it had been saved at, step 1 stopped and named it, and left `results/data_manifest.csv` as it was; with the file whole again, step 1 passed.
 
 **Limitation:** as in D51, this was checked on the computer where the project was built (Windows 11, Python 3.12.10, Microsoft Edge). A download broken by the network still stops the run; the fix makes it stop with the reason, and a second run goes on from the files that are complete.
+
+## D65 · 2026-12-15 · A short README, with the details on their own page
+
+**What happened.** After M13, the README had grown to about 6,600 words: after the short answer, six sections of the same shape (the rules, the method, a paragraph for each judgement, my expectation, the check, the chart and the tables), 15 limitations and the table of the data checks. A reader with a few minutes, such as an interviewer, could not get through it.
+
+**Options** (for where the details go)
+- A. move them, word for word, to a new page, `docs/details.md`, written by `src/05_report.py` from its own template in the same way as the README, and keep in the README one short section per question with its chart and a link to the details
+- B. keep them in the README, folded in `<details>` blocks that open on a click
+- C. delete them, and leave the reader to PLAN.md, DECISIONS.md and the tables
+
+**Choice:** A.
+
+**Reason:** nothing is lost, and every number on the new page still comes from the results tables and passes the same checks. B keeps the page long to scroll through, and a link from the short answer does not open a folded block. C would lose the only written description of some methods, such as how the post-shot xG is made.
+
+Choices made by the AI assistant, listed here for my review:
+- The new page has the old text of "What I found" to "Limitations", the same word for word apart from the paths of its links (it is in `docs/`), and without "So what", which stays in the README. Its headings are the same, so the links between its sections still work.
+- The README keeps the title, the short answer, the question and hypothesis, the first chart, a short section for each question with the same heading and its chart, "So what", five main limitations, how to rerun (shortened), how this was built, the files and the data credit. Chart 8 and the two other charts of the first question are on the details page only. Its length is now about 2,100 words.
+- The one-page summaries, the charts and the tables do not change.
+- Checked outside the repository: every relative link in the README and the details page points to a file that exists, and every `#` link to a heading of that file.
+

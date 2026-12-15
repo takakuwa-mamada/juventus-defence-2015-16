@@ -5,7 +5,7 @@ Run from the project root:
 
 The text is written by hand in templates/, with a placeholder such as {{juve_goals_total}} wherever a
 number goes. This script reads the tables in results/, fills in every placeholder, and writes
-README.md, docs/summary_en.md and docs/summary_ja.md.
+README.md, docs/details.md, docs/summary_en.md and docs/summary_ja.md.
 
 It stops, and writes nothing, if:
 - a result is no longer the one that the text was written for (the text would then be wrong);
@@ -26,6 +26,8 @@ from config import (
 # Each template, and the file written from it.
 OUTPUTS = {
     "readme.template.md": ROOT / "README.md",
+    # The full method and every result, so that the README can stay short (D65).
+    "details.template.md": DOCS_DIR / "details.md",
     "summary_en.template.md": DOCS_DIR / "summary_en.md",
     "summary_ja.template.md": DOCS_DIR / "summary_ja.md",
 }
