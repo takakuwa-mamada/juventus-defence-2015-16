@@ -6,6 +6,8 @@ Run from the project root:
 
 Files that are already in data/raw/ are not downloaded again. At the end, the
 size and fingerprint of every raw file are written to results/data_manifest.csv.
+If a file differs from the fingerprint already there (the one published with the
+repository), the script stops and names the file (D64).
 """
 import sbdata
 from config import (

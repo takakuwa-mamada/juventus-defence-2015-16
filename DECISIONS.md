@@ -1137,3 +1137,28 @@ Decided after the results, as PLAN.md section 4 planned for M13. As in D57, the 
 **The one-page summaries: unchanged**, as in D57. No sentence in them is wrong after M13: they are about Juventus. And neither has room for one more line (D57). The README's short answer gives the result.
 
 **Checked outside the repository.** Results with one mistake each (10 in all) were given to the new code of `src/05_report.py`: each one stops it with the fact written for it, and the original results pass. With Atlético Madrid's goals part made "not supported", the text names three teams and gives no reason for Atlético Madrid.
+
+## D64 · 2026-12-15 · A second rerun from a clean start, and cut-off downloads stopped (M11)
+
+**What happened.** After M13, the README said that the rerun from a clean start (D51) was checked before the three other leagues were added (D63). I chose to check it again, now that the data is about 4.6 GB, in the same way as D51: the public repository, at commit `1a39acf`, cloned into a new, empty folder with no login; a new virtual environment with only `requirements.txt`, not from copies kept on this computer; a new download of the data; `run_all.py` run without the settings that only this computer has; and every file compared with the commit, byte for byte.
+
+**Result.** The network of this computer broke twice during the download, and `run_all.py` stopped; run again, it went on from the files it already had, as it should. But the third run stopped later, in `src/03g_leagues.py`, on a file that it could not read. Seven events files of the three other leagues (four of the Premier League, one of La Liga, two of Ligue 1) had been saved cut off, as if they were complete. With those seven files deleted and the same command run again, every file in the folder came out the same as in the commit, byte for byte (88 files, the PDFs left as they were), the tests passed, and `git status` showed no change. The data of Serie A was never touched by the problem.
+
+**The gap.** When a server closes the connection before it has sent the whole file, Python's `urllib.request.urlopen` gives the part that came and raises no error. `download_file` then saved that part as the file. And nothing compared the new files with `results/data_manifest.csv`, the published fingerprints: step 1 only wrote that table again. A cut-off file was found only if some later step could not read it; a file cut off at a place that still reads as JSON could have changed the results without any error.
+
+**Options**
+- A. check the size: a download whose size is not the one the server gave counts as a failed try, and is tried again
+- B. A, and also check every raw file against the published fingerprints before the analysis, and stop with the names of the files that differ
+- C. change no code, and list the gap as a limitation
+
+**Choice:** B. The README's sentence on the rerun now says that it was checked after the three other leagues were added, and what this check found.
+
+**Reason:** A stops the cause. B also catches a cut-off file that was saved before this fix, or that is wrong for any other reason, and it checks a stranger's data against mine before any result is made: the README says that a rerun gives the same files, and this is the check that the data under them is the same.
+
+Choices made by the AI assistant, listed here for my review:
+- The fingerprints are checked in step 1, `src/01_download.py`, not in step 2: step 1 already makes them, in `sbdata.write_manifest`. If `results/data_manifest.csv` is there (it comes with the repository), a raw file whose fingerprint differs from it stops the run before the table is written again, and the message names the files and says to delete them and run again. A file that is not in the table yet (a new league) is allowed. If the fixed commit of the open data is changed on purpose, the table must be deleted first; the message says so.
+- The size is compared with the "Content-Length" that the server sends. If a server sends none, the size cannot be checked, and only the fingerprints catch a cut-off file. StatsBomb's server sent it for the files checked.
+- Three new tests (`tests/test_download.py`), written and seen to fail before the code: a local server that promises a file and closes early, one that sends the whole file, and a changed raw file against the table.
+- Checked outside the repository: the fault was made again with a local server (it promised 100,000 bytes and closed after 5,000; `urlopen` returned the 5,000 with no error). And the new code was tried in the fresh clone: with one events file cut to the size it had been saved at, step 1 stopped and named it, and left `results/data_manifest.csv` as it was; with the file whole again, step 1 passed.
+
+**Limitation:** as in D51, this was checked on the computer where the project was built (Windows 11, Python 3.12.10, Microsoft Edge). A download broken by the network still stops the run; the fix makes it stop with the reason, and a second run goes on from the files that are complete.

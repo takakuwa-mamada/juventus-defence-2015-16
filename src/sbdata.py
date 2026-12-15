@@ -27,7 +27,8 @@ def download_file(rel_path: str, raw_dir: Path = RAW_DIR, base_url: str = BASE_U
 
     Returns True if the file was downloaded now, False if it was already on disk.
     The file is first written as "<name>.part" and renamed only when it is
-    complete, so a broken connection never leaves a half file that looks complete.
+    complete (its size is the one the server gave), so a broken connection
+    never leaves a half file that looks complete.
     """
     target = raw_dir / rel_path
     if target.exists():
@@ -41,6 +42,10 @@ def download_file(rel_path: str, raw_dir: Path = RAW_DIR, base_url: str = BASE_U
         try:
             with urllib.request.urlopen(url, timeout=60) as response, open(part, "wb") as out:
                 shutil.copyfileobj(response, out)
+                # urlopen does not raise when the server closes too early, so compare the size (D64).
+                expected = response.headers.get("Content-Length")
+                if expected is not None and out.tell() != int(expected):
+                    raise ConnectionError(f"{rel_path}: got {out.tell()} of {expected} bytes")
             part.replace(target)
             return True
         except urllib.error.HTTPError as error:
@@ -293,6 +298,8 @@ def write_manifest(raw_dir: Path, out_csv: Path) -> pd.DataFrame:
     Anyone who downloads the same files gets the same fingerprints, so this
     table shows whether two people used exactly the same data.
     Unfinished ".part" files are left out because they do not end in ".json".
+    If out_csv already exists, a file whose fingerprint differs from it stops
+    the run before out_csv is written (D64).
     """
     rows = []
     for path in raw_dir.rglob("*.json"):
@@ -304,6 +311,18 @@ def write_manifest(raw_dir: Path, out_csv: Path) -> pd.DataFrame:
             }
         )
     manifest = pd.DataFrame(rows, columns=["path", "bytes", "sha256"]).sort_values("path")
+    if out_csv.exists():
+        # The published fingerprints come with the repository, so a fresh download is checked against
+        # them. New files (a new league) are allowed; a changed file stops the run (D64).
+        old = pd.read_csv(out_csv, encoding="utf-8")
+        both = manifest.merge(old, on="path", suffixes=("", "_published"))
+        changed = both.loc[both["sha256"] != both["sha256_published"], "path"].tolist()
+        if changed:
+            raise ValueError(
+                f"{len(changed)} raw files differ from {out_csv.name}: {', '.join(changed)}. "
+                "A broken download is the likely reason: delete these files from data/raw and run again. "
+                f"If you changed OPEN_DATA_COMMIT on purpose, delete {out_csv.name} first."
+            )
     out_csv.parent.mkdir(parents=True, exist_ok=True)
     # "\n" line endings, so the file is byte-for-byte the same on every computer.
     manifest.to_csv(out_csv, index=False, encoding="utf-8", lineterminator="\n")
